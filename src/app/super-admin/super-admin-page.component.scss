@@ -33,3 +33,82 @@
 .plan-row{display:grid;grid-template-columns:1fr 160px 2fr auto;gap:10px;align-items:start}
 .settings-sub{margin-top:8px}
 @media(max-width:700px){.plan-row{grid-template-columns:1fr 1fr}.plan-row .plan-desc{grid-column:1/-1}.report-bar{grid-template-columns:40px 1fr 80px}}
+
+/* ---------- Smart dashboard ---------- */
+.smart-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(120deg,#1f2a6b,#3f63d8);color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:16px;box-shadow:0 10px 30px #2a3f9a26}
+.smart-kicker{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:1px;font-weight:700;color:#c9d6ff}
+.smart-kicker mat-icon{font-size:16px;width:16px;height:16px}
+.smart-hero h2{font-size:clamp(20px,18px + .5vw,26px);font-weight:700;margin:8px 0 4px}
+.smart-hero p{margin:0;color:#dbe4ff;font-size:14px;max-width:640px}
+.smart-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+.smart-hero-actions .mat-mdc-stroked-button{color:#fff;border-color:#ffffff66}
+.smart-hero-actions .mat-mdc-unelevated-button{background:#fff;color:#2d4bb8}
+.smart-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.smart-kpi{background:#fff;border:1px solid #e9edf3;border-radius:16px;padding:16px;box-shadow:0 4px 18px #23344d08;display:flex;flex-direction:column;gap:4px}
+.smart-kpi-top{display:flex;justify-content:space-between;align-items:center}
+.smart-kpi-top small{font-size:12px;color:#718096;font-weight:600}
+.smart-kpi-icon{width:34px;height:34px;border-radius:11px;background:#edf3ff;color:#466fe2;display:grid;place-items:center}
+.smart-kpi-icon mat-icon{font-size:18px;width:18px;height:18px}
+.smart-kpi strong{font-size:1.6rem;color:#202b3c;line-height:1.2}
+.smart-kpi p{margin:0;font-size:12px;color:#8995a3}
+.smart-trend{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#1f9d63;margin-top:4px}
+.smart-trend.down{color:#c2493f}
+.smart-trend mat-icon{font-size:16px;width:16px;height:16px}
+.smart-count{background:#fff1e6;color:#b4621b;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.attention-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f0f2f4}
+.attention-item:last-child{border-bottom:0}
+.attention-copy{flex:1;min-width:0}
+.attention-copy a{cursor:pointer;color:#2d394c;text-decoration:none}
+.attention-copy strong{font-size:13px}
+.attention-copy small{display:block;font-size:12px;color:#8995a3;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attention-actions{display:flex;align-items:center;gap:4px;flex:none}
+.attention-go{font-size:12px;border-radius:8px;height:34px}
+.attention-go mat-icon{font-size:16px;width:16px;height:16px}
+.health-ring{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:3px solid}
+.health-ring.healthy{border-color:#3fb27f;color:#1f8a5b}
+.health-ring.watch{border-color:#f0b43c;color:#a06b00}
+.health-ring.risk{border-color:#e2675c;color:#b23a31}
+.health-ring.inactive{border-color:#c4cbd4;color:#7a8696}
+.smart-charts{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+.chart-title{display:block;font-size:12px;color:#8995a3;font-weight:600;margin-bottom:8px}
+.revenue-bars{height:215px;display:flex;align-items:flex-end;gap:10px;padding-bottom:22px;position:relative}
+.revenue-bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.revenue-bar i{display:block;width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#7c9bff,#4b77f0)}
+.revenue-bar span{position:absolute;bottom:-20px;font-size:12px;color:#9ba6b2}
+.health-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.health-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #e3e8ef;background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;color:#556275;cursor:pointer}
+.health-chip b{color:#2d394c}
+.health-chip i{width:8px;height:8px;border-radius:50%;background:#c4cbd4}
+.health-chip.healthy i{background:#3fb27f}.health-chip.watch i{background:#f0b43c}.health-chip.risk i{background:#e2675c}
+.health-chip.on{background:#eef3fe;border-color:#9fb6f5;color:#3459c8}
+.smart-filters{display:flex;flex-wrap:wrap;gap:10px}
+.smart-filters mat-form-field{flex:1 1 170px;min-width:0}
+.smart-filters .smart-search{flex:3 1 260px}
+.smart-table td small{display:block;font-size:12px;color:#8995a3;margin-top:3px}
+.smart-table .muted{color:#a0aab6}
+.health-cell{display:flex;align-items:center;gap:8px}
+.health-meter{width:64px;height:6px;border-radius:6px;background:#eef1f5;overflow:hidden;flex:none}
+.health-meter i{display:block;height:100%;border-radius:6px}
+.health-meter.healthy i{background:#3fb27f}.health-meter.watch i{background:#f0b43c}.health-meter.risk i{background:#e2675c}.health-meter.inactive i{background:#c4cbd4}
+.row-actions{white-space:nowrap;text-align:right}
+.row-actions mat-icon{color:#7d8a9b}
+.show-more{text-align:center;padding-top:8px}
+.activity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:24px}
+@media(max-width:991px){.smart-charts{grid-template-columns:1fr}}
+@media(max-width:700px){
+  .smart-hero{padding:18px 16px}
+  .smart-hero-actions{width:100%}
+  .smart-hero-actions>*{flex:1 1 auto}
+  .smart-kpis{grid-template-columns:1fr 1fr}
+  .attention-item{flex-wrap:wrap}
+  .attention-actions{width:100%;justify-content:flex-end}
+  .smart-table thead{display:none}
+  .smart-table,.smart-table tbody,.smart-table tr,.smart-table td{display:block;width:100%}
+  .smart-table tr{border:1px solid #edf0f3;border-radius:12px;padding:6px 4px;margin-bottom:10px}
+  .smart-table td{border:0;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;padding:6px 10px}
+  .smart-table td::before{content:attr(data-label);font-size:12px;color:#8995a3;text-align:left;flex:none}
+  .smart-table td:first-child{display:block;text-align:left}
+  .smart-table td:first-child::before,.smart-table td.row-actions::before{display:none}
+  .smart-table td.row-actions{justify-content:flex-end}
+}
+@media(max-width:400px){.smart-kpis{grid-template-columns:1fr}}

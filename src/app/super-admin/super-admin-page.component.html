@@ -1,4 +1,4 @@
-<div class="page-heading d-flex justify-content-between align-items-end flex-wrap gap-3">
+<div class="page-heading d-flex justify-content-between align-items-end flex-wrap gap-3" *ngIf="mode !== 'dashboard' || !summary">
   <div>
     <app-breadcrumbs [items]="['Super Admin', title]"></app-breadcrumbs>
     <h1>{{ title }}</h1>
@@ -21,53 +21,123 @@
 
 <!-- Dashboard -->
 <ng-container *ngIf="mode === 'dashboard' && summary as s">
-  <div class="row g-3 mb-3">
-    <div class="col-6 col-xl-3"><app-stat-card label="Education workspaces" [value]="s.workspaces.total.toString()" [change]="s.workspaces.school + ' schools · ' + s.workspaces.coaching + ' coaching'" icon="school"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Active workspaces" [value]="s.workspaces.active.toString()" [change]="s.workspaces.inactive ? s.workspaces.inactive + ' deactivated' : 'All ready for classes'" icon="check_circle_outline"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Renewals due" [value]="(s.subscriptions.dueSoon + s.subscriptions.expired).toString()" [change]="s.subscriptions.expired ? s.subscriptions.expired + ' expired' : 'Follow up this week'" icon="event_repeat"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Active plans" [value]="s.subscriptions.active.toString()" [change]="s.subscriptions.total + ' plans in total'" icon="receipt_long"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Monthly recurring" [value]="rupees(s.subscriptions.mrr)" change="Active plans" icon="payments"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="New workspaces" [value]="s.workspaces.newThisMonth.toString()" change="Joined this month" icon="fiber_new"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Students on EduNexa" [value]="s.users.students.toLocaleString('en-IN')" [change]="s.users.parents + ' parent logins'" icon="groups"></app-stat-card></div>
-    <div class="col-6 col-xl-3"><app-stat-card label="Teachers on EduNexa" [value]="s.users.teachers.toLocaleString('en-IN')" [change]="'Revenue this month ' + rupees(s.revenue.thisMonth)" icon="badge"></app-stat-card></div>
+  <!-- Briefing -->
+  <section class="smart-hero">
+    <div class="smart-hero-copy">
+      <span class="smart-kicker"><mat-icon>auto_awesome</mat-icon> TODAY'S BRIEFING</span>
+      <h2>{{ greeting }}, {{ adminFirstName }}</h2>
+      <p>{{ briefing }}</p>
+    </div>
+    <div class="smart-hero-actions">
+      <button mat-flat-button color="primary" (click)="openAdd()"><mat-icon>add_business</mat-icon> Add client</button>
+      <a mat-stroked-button routerLink="/super-admin/subscriptions"><mat-icon>autorenew</mat-icon> Renewals</a>
+      <button mat-stroked-button (click)="exportWorkspaces()"><mat-icon>download</mat-icon> Export</button>
+    </div>
+  </section>
+
+  <!-- KPIs -->
+  <div class="smart-kpis">
+    <article class="smart-kpi" *ngFor="let kpi of kpis">
+      <div class="smart-kpi-top"><small>{{ kpi.label }}</small><span class="smart-kpi-icon"><mat-icon>{{ kpi.icon }}</mat-icon></span></div>
+      <strong>{{ kpi.value }}</strong>
+      <p>{{ kpi.note }}</p>
+      <span class="smart-trend" [class.down]="!kpi.up"><mat-icon>{{ kpi.up ? 'trending_up' : 'trending_down' }}</mat-icon>{{ kpi.trend }}</span>
+    </article>
   </div>
-  <div class="row g-3">
-    <div class="col-xl-8">
-      <mat-card class="panel-card"><mat-card-content>
-        <div class="panel-head"><div><h2>Education workspace growth</h2><p>New institutions joining EduNexa over the last 6 months</p></div><span class="mini-select">Last 6 months</span></div>
-        <div class="growth-chart">
-          <div class="y-axis"><span *ngFor="let tick of growthTicks">{{ tick }}</span></div>
-          <div class="chart-body">
-            <div class="chart-lines"><i></i><i></i><i></i><i></i></div>
-            <svg viewBox="0 0 700 185" preserveAspectRatio="none"><path [attr.d]="growthArea" fill="#5986fc" fill-opacity=".12"/><path [attr.d]="growthLine" fill="none" stroke="#4b77f0" stroke-width="3"/></svg>
-            <div class="x-axis"><span *ngFor="let point of s.growth" [title]="point.count + ' new'">{{ monthName(point.month) }}</span></div>
+
+  <div class="row g-3 mb-3">
+    <!-- Needs attention -->
+    <div class="col-xl-5">
+      <mat-card class="panel-card h-100"><mat-card-content>
+        <div class="panel-head"><div><h2>Needs attention</h2><p>Clients to follow up, most urgent first</p></div><span class="smart-count" *ngIf="attention.length">{{ healthCounts.watch + healthCounts.risk + healthCounts.inactive }}</span></div>
+        <div class="attention-item" *ngFor="let entry of attention">
+          <span class="health-ring" [ngClass]="entry.row.health.level">{{ entry.row.health.score }}</span>
+          <div class="attention-copy">
+            <a (click)="view(entry.row.item)"><strong>{{ name(entry.row.item) }}</strong></a>
+            <small>{{ entry.row.health.reasons.slice(0, 2).join(' · ') }}</small>
+          </div>
+          <div class="attention-actions">
+            <a mat-icon-button *ngIf="callLink(entry.row.item)" [href]="callLink(entry.row.item)" matTooltip="Call owner" aria-label="Call owner"><mat-icon>call</mat-icon></a>
+            <button mat-stroked-button class="attention-go" (click)="act(entry.row)"><mat-icon>{{ entry.icon }}</mat-icon>{{ entry.label }}</button>
+          </div>
+        </div>
+        <app-empty-state *ngIf="!attention.length" icon="verified" title="All clients are healthy" description="Plans are paid, owners are active and every workspace is set up."></app-empty-state>
+      </mat-card-content></mat-card>
+    </div>
+    <!-- Charts -->
+    <div class="col-xl-7">
+      <mat-card class="panel-card h-100"><mat-card-content>
+        <div class="panel-head"><div><h2>Growth &amp; revenue</h2><p>Last 6 months</p></div></div>
+        <div class="smart-charts">
+          <div>
+            <small class="chart-title">New clients</small>
+            <div class="growth-chart">
+              <div class="y-axis"><span *ngFor="let tick of growthTicks">{{ tick }}</span></div>
+              <div class="chart-body">
+                <div class="chart-lines"><i></i><i></i><i></i><i></i></div>
+                <svg viewBox="0 0 700 185" preserveAspectRatio="none"><path [attr.d]="growthArea" fill="#5986fc" fill-opacity=".12"/><path [attr.d]="growthLine" fill="none" stroke="#4b77f0" stroke-width="3"/></svg>
+                <div class="x-axis"><span *ngFor="let point of s.growth" [title]="point.count + ' new'">{{ monthName(point.month) }}</span></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <small class="chart-title">Revenue collected · {{ rupees(s.revenue.total) }} all time</small>
+            <div class="revenue-bars">
+              <div class="revenue-bar" *ngFor="let bar of revenueBars" [title]="bar.label + ': ' + bar.amount"><i [style.height.%]="bar.height"></i><span>{{ bar.label }}</span></div>
+            </div>
           </div>
         </div>
       </mat-card-content></mat-card>
     </div>
-    <div class="col-xl-4">
-      <mat-card class="panel-card activity"><mat-card-content>
-        <div class="panel-head"><div><h2>Recent activity</h2><p>Latest platform updates</p></div></div>
-        <div class="activity-item" *ngFor="let item of s.activity">
-          <span class="activity-symbol" [ngClass]="activityIcon(item.kind).tone"><mat-icon>{{ activityIcon(item.kind).icon }}</mat-icon></span>
-          <div><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ when(item.at) }}</small></div><span class="activity-dot"></span>
-        </div>
-        <app-empty-state *ngIf="!s.activity.length" icon="history" title="No activity yet" description="New workspaces and renewals show here."></app-empty-state>
-      </mat-card-content></mat-card>
-    </div>
   </div>
-  <mat-card class="panel-card recent"><mat-card-content>
-    <div class="panel-head"><div><h2>Recent education workspaces</h2><p>Institutions recently added to EduNexa</p></div><a routerLink="/super-admin/clients">View all →</a></div>
-    <div class="table-responsive">
-      <table class="table align-middle mb-0">
-        <thead><tr><th>INSTITUTION</th><th>OWNER</th><th>WORKSPACE TYPE</th><th>STUDENTS</th><th>CREATED</th><th>STATUS</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let item of s.recentWorkspaces" class="clickable-row" (click)="view(item)"><td><b>{{ name(item) }}</b></td><td>{{ item.fullName }}</td><td>{{ typeLabel(item) }}</td><td>{{ item.students }}</td><td>{{ created(item) }}</td>
-            <td><app-status-badge [label]="item.isSuspended ? 'Inactive' : 'Active'" [tone]="item.isSuspended ? 'neutral' : 'success'"></app-status-badge></td></tr>
-          <tr *ngIf="!s.recentWorkspaces.length"><td colspan="6"><app-empty-state icon="school" title="No workspaces yet" description="Add the first coaching center or school from Education workspaces."></app-empty-state></td></tr>
-        </tbody>
-      </table>
+
+  <!-- Every client -->
+  <mat-card class="panel-card mb-3"><mat-card-content>
+    <div class="panel-head"><div><h2>Client health</h2><p>Every institute on EduNexa, scored on plan, activity and setup</p></div><a routerLink="/super-admin/clients">Manage clients →</a></div>
+    <div class="health-chips">
+      <button type="button" class="health-chip" [class.on]="!dashHealth" (click)="setHealthFilter('')">All <b>{{ clients.length }}</b></button>
+      <button type="button" class="health-chip" *ngFor="let level of healthLevels" [ngClass]="level.key" [class.on]="dashHealth === level.key" (click)="setHealthFilter(level.key)"><i></i>{{ level.label }} <b>{{ healthCounts[level.key] }}</b></button>
     </div>
+    <div class="smart-filters">
+      <mat-form-field appearance="outline" class="smart-search"><mat-icon matPrefix>search</mat-icon><input matInput placeholder="Search institute, owner, phone or plan" [(ngModel)]="dashSearch" (ngModelChange)="dashLimit = 8"></mat-form-field>
+      <mat-form-field appearance="outline"><mat-select [(ngModel)]="dashType" aria-label="Type"><mat-option value="">All types</mat-option><mat-option value="school">Schools</mat-option><mat-option value="coaching">Coaching</mat-option></mat-select></mat-form-field>
+      <mat-form-field appearance="outline"><mat-select [(ngModel)]="dashSort" aria-label="Sort"><mat-option value="attention">Needs attention first</mat-option><mat-option value="students">Most students</mat-option><mat-option value="renewal">Renewal date</mat-option><mat-option value="newest">Newest</mat-option></mat-select></mat-form-field>
+    </div>
+    <ng-container *ngIf="dashRows as rows">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 smart-table">
+          <thead><tr><th>INSTITUTION</th><th>HEALTH</th><th>STUDENTS</th><th>PLAN</th><th>OWNER LAST SEEN</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let row of rows | slice:0:dashLimit" class="clickable-row" (click)="view(row.item)">
+              <td data-label="Institution"><b>{{ name(row.item) }}</b><small>{{ typeLabel(row.item) }} · {{ row.item.fullName || '—' }}</small></td>
+              <td data-label="Health"><div class="health-cell" [matTooltip]="row.health.reasons.join(' · ') || 'All good'"><span class="health-meter" [ngClass]="row.health.level"><i [style.width.%]="row.health.level === 'inactive' ? 100 : row.health.score"></i></span><app-status-badge [label]="healthLabel(row.health.level)" [tone]="healthTone(row.health.level)"></app-status-badge></div></td>
+              <td data-label="Students">{{ row.item.students }}<small>{{ row.item.teachers }} teachers</small></td>
+              <td data-label="Plan"><ng-container *ngIf="row.item.subscription as plan; else noPlan">{{ plan.plan }}<small><app-status-badge [label]="statusLabels[plan.status]" [tone]="statusTone(plan.status)"></app-status-badge> {{ day(plan.renewalDate) }}</small></ng-container><ng-template #noPlan><span class="muted">No plan</span></ng-template></td>
+              <td data-label="Last seen">{{ lastSeen(row.health.lastActiveDays) }}</td>
+              <td class="row-actions" (click)="$event.stopPropagation()">
+                <button mat-icon-button matTooltip="WhatsApp owner" aria-label="WhatsApp owner" (click)="whatsapp(row)"><mat-icon>chat</mat-icon></button>
+                <button mat-icon-button matTooltip="Open website" aria-label="Open website" (click)="openSite(row.item)"><mat-icon>language</mat-icon></button>
+                <button mat-icon-button [matTooltip]="row.item.isSuspended ? 'Activate' : 'Deactivate'" [attr.aria-label]="row.item.isSuspended ? 'Activate' : 'Deactivate'" (click)="toggle(row.item)"><mat-icon>{{ row.item.isSuspended ? 'play_circle' : 'pause_circle' }}</mat-icon></button>
+              </td>
+            </tr>
+            <tr *ngIf="!rows.length"><td colspan="6"><app-empty-state icon="school" [title]="clients.length ? 'No clients match' : 'No clients yet'" [description]="clients.length ? 'Try a different search or filter.' : 'Add the first coaching center or school to get started.'"></app-empty-state></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="show-more" *ngIf="rows.length > dashLimit"><button mat-button color="primary" (click)="dashLimit = dashLimit + 10">Show more ({{ rows.length - dashLimit }} left)</button></div>
+    </ng-container>
+  </mat-card-content></mat-card>
+
+  <!-- Activity -->
+  <mat-card class="panel-card activity"><mat-card-content>
+    <div class="panel-head"><div><h2>Recent activity</h2><p>New clients and renewals</p></div></div>
+    <div class="activity-grid">
+      <div class="activity-item" *ngFor="let item of s.activity">
+        <span class="activity-symbol" [ngClass]="activityIcon(item.kind).tone"><mat-icon>{{ activityIcon(item.kind).icon }}</mat-icon></span>
+        <div><strong>{{ item.title }}</strong><small>{{ item.detail }} · {{ when(item.at) }}</small></div>
+      </div>
+    </div>
+    <app-empty-state *ngIf="!s.activity.length" icon="history" title="No activity yet" description="New workspaces and renewals show here."></app-empty-state>
   </mat-card-content></mat-card>
 </ng-container>
 

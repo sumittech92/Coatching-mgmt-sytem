@@ -20,6 +20,12 @@ import { RecordDialogComponent } from '../client/management/record-dialog.compon
 type Mode = 'dashboard' | 'clients' | 'add' | 'detail' | 'edit' | 'users' | 'subscriptions' | 'reports' | 'settings';
 type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info';
 const TYPE_LABELS: Record<string, string> = { school: 'School', coaching: 'Coaching Institute' };
+type HealthLevel = 'healthy' | 'watch' | 'risk' | 'inactive';
+type AttentionAction = 'activate' | 'renew' | 'plan' | 'remind' | 'call';
+interface ClientHealth { score: number; level: HealthLevel; reasons: string[]; lastActiveDays: number | null; action: AttentionAction; }
+interface ClientRow { item: ApiWorkspace; health: ClientHealth; }
+interface AttentionItem { row: ClientRow; label: string; icon: string; }
+interface Kpi { label: string; value: string; note: string; icon: string; trend: string; up: boolean; }
 
 /** Super Admin panel: dashboard, education workspaces (owner accounts), users, subscriptions, reports and settings — all from crm-backend. */
 @Component({ selector: 'app-super-admin-page', templateUrl: './super-admin-page.component.html', styleUrls: ['./super-admin-page.component.scss'] })
@@ -72,8 +78,9 @@ export class SuperAdminPageComponent implements OnInit {
     this.loading = true;
     switch (this.mode) {
       case 'dashboard': case 'reports':
-        this.platform.summary(token).subscribe({ next: summary => { this.loading = false; this.summary = summary; }, error: fail });
-        if (this.mode === 'reports') this.platform.workspaces(token).subscribe({ next: list => this.workspaces = list, error: fail });
+        this.platform.summary(token).subscribe({ next: summary => { this.loading = false; this.summary = summary; this.buildSmart(); }, error: fail });
+        // The dashboard scores every client's health; reports export the list.
+        this.platform.workspaces(token).subscribe({ next: list => { this.workspaces = list; this.buildSmart(); }, error: fail });
         break;
       case 'clients':
         this.platform.workspaces(token).subscribe({ next: list => { this.loading = false; this.workspaces = list; }, error: fail });
@@ -122,6 +129,129 @@ export class SuperAdminPageComponent implements OnInit {
   activityIcon(kind: string): { icon: string; tone: string } { return kind === 'payment' ? { icon: 'payments', tone: 'violet' } : { icon: 'add_business', tone: 'mint' }; }
   when(value: string): string { return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
 
+  // ---------------------------------------------------------------- Smart dashboard (client health, briefing, follow-ups)
+
+  /** Every client with its health worked out once per load (not on each change check). */
+  clients: ClientRow[] = [];
+  kpis: Kpi[] = [];
+  attention: AttentionItem[] = [];
+  healthCounts: Record<HealthLevel, number> = { healthy: 0, watch: 0, risk: 0, inactive: 0 };
+  dashSearch = ''; dashHealth: HealthLevel | '' = ''; dashType = ''; dashSort: 'attention' | 'students' | 'newest' | 'renewal' = 'attention'; dashLimit = 8;
+  readonly healthLevels: { key: HealthLevel; label: string; tone: Tone }[] = [
+    { key: 'healthy', label: 'Healthy', tone: 'success' }, { key: 'watch', label: 'Needs a check', tone: 'warning' },
+    { key: 'risk', label: 'At risk', tone: 'danger' }, { key: 'inactive', label: 'Inactive', tone: 'neutral' }
+  ];
+
+  /**
+   * Health score (0–100) from what the platform already knows about a client: its plan, how recently the owner
+   * signed in, and whether students / teachers have been added. Each lost point comes with a reason we can act on.
+   */
+  private health(item: ApiWorkspace): ClientHealth {
+    const now = Date.now(), DAY = 86400000;
+    const ageDays = Math.floor((now - new Date(item.createdAt).getTime()) / DAY);
+    const lastActiveDays = item.lastLogin ? Math.max(0, Math.floor((now - item.lastLogin) / DAY)) : null;
+    if (item.isSuspended) return { score: 0, level: 'inactive', reasons: ['Workspace is deactivated'], lastActiveDays, action: 'activate' };
+    let score = 100; const reasons: string[] = []; let action: AttentionAction = 'call';
+    const plan = item.subscription;
+    if (!plan) { score -= 25; reasons.push('No plan set'); action = 'plan'; }
+    else if (plan.status === 'expired') { score -= 40; reasons.push(`Plan expired ${this.day(plan.renewalDate)}`); action = 'renew'; }
+    else if (plan.status === 'cancelled') { score -= 30; reasons.push('Plan cancelled'); action = 'plan'; }
+    else if (plan.status === 'dueSoon') { score -= 15; reasons.push(`Renewal due ${this.day(plan.renewalDate)}`); action = 'remind'; }
+    if (lastActiveDays !== null && lastActiveDays > 30) { score -= 35; reasons.push(`Owner not seen for ${lastActiveDays} days`); }
+    else if (lastActiveDays !== null && lastActiveDays > 14) { score -= 20; reasons.push(`Owner not seen for ${lastActiveDays} days`); }
+    else if (lastActiveDays !== null && lastActiveDays > 7) { score -= 10; reasons.push(`Owner last seen ${lastActiveDays} days ago`); }
+    if (ageDays > 7 && !item.students) { score -= 25; reasons.push('No students added yet'); }
+    if (ageDays > 7 && !item.teachers) { score -= 10; reasons.push('No teachers added yet'); }
+    score = Math.max(0, Math.min(100, score));
+    return { score, level: score >= 75 ? 'healthy' : score >= 50 ? 'watch' : 'risk', reasons, lastActiveDays, action };
+  }
+
+  /** Re-works the dashboard figures after the summary or the client list arrives (or a client changes). */
+  private buildSmart(): void {
+    this.clients = this.workspaces.map(item => ({ item, health: this.health(item) }));
+    this.healthCounts = { healthy: 0, watch: 0, risk: 0, inactive: 0 };
+    this.clients.forEach(row => this.healthCounts[row.health.level]++);
+    this.attention = this.clients.filter(row => row.health.level !== 'healthy')
+      .sort((a, b) => a.health.score - b.health.score || b.item.students - a.item.students).slice(0, 6)
+      .map(row => ({ row, ...this.attentionAction(row) }));
+    const s = this.summary;
+    if (!s) { this.kpis = []; return; }
+    const change = (now: number, before: number) => before ? Math.round((now - before) / before * 100) : now ? 100 : 0;
+    const growth = s.growth, revenue = s.revenue.byMonth;
+    const newNow = growth[growth.length - 1]?.count || 0, newBefore = growth[growth.length - 2]?.count || 0;
+    const revNow = revenue[revenue.length - 1]?.amount || 0, revBefore = revenue[revenue.length - 2]?.amount || 0;
+    const activeWeek = this.clients.filter(row => !row.item.isSuspended && row.health.lastActiveDays !== null && row.health.lastActiveDays <= 7).length;
+    const live = this.clients.filter(row => !row.item.isSuspended).length || s.workspaces.active;
+    const atRisk = this.workspaces.filter(item => item.subscription && (item.subscription.status === 'dueSoon' || item.subscription.status === 'expired'));
+    const healthyPct = this.clients.length ? Math.round(this.healthCounts.healthy / this.clients.length * 100) : 0;
+    this.kpis = [
+      { label: 'Clients', value: String(s.workspaces.total), note: `${s.workspaces.school} schools · ${s.workspaces.coaching} coaching`, icon: 'apartment', trend: newNow ? `+${newNow} this month` : 'No new this month', up: newNow >= newBefore },
+      { label: 'Active this week', value: live ? `${Math.round(activeWeek / live * 100)}%` : '—', note: `${activeWeek} of ${live} owners signed in`, icon: 'bolt', trend: activeWeek / Math.max(1, live) >= .6 ? 'Good engagement' : 'Low engagement', up: activeWeek / Math.max(1, live) >= .6 },
+      { label: 'Monthly recurring', value: this.rupees(s.subscriptions.mrr), note: `${this.rupees(revNow)} collected this month`, icon: 'payments', trend: `${change(revNow, revBefore) >= 0 ? '+' : ''}${change(revNow, revBefore)}% vs last month`, up: revNow >= revBefore },
+      { label: 'Renewals at risk', value: String(atRisk.length), note: `${this.rupees(atRisk.reduce((sum, item) => sum + (item.subscription?.amount || 0), 0))} a month`, icon: 'event_repeat', trend: s.subscriptions.expired ? `${s.subscriptions.expired} already expired` : 'None expired', up: !s.subscriptions.expired },
+      { label: 'Client health', value: `${healthyPct}%`, note: `${this.healthCounts.healthy} healthy clients`, icon: 'monitor_heart', trend: this.healthCounts.risk ? `${this.healthCounts.risk} at risk` : 'Nobody at risk', up: !this.healthCounts.risk },
+      { label: 'Learners on EduNexa', value: s.users.students.toLocaleString('en-IN'), note: `${s.users.teachers.toLocaleString('en-IN')} teachers · ${s.users.parents.toLocaleString('en-IN')} parents`, icon: 'groups', trend: `${s.workspaces.total ? Math.round(s.users.students / s.workspaces.total) : 0} students per client`, up: true }
+    ];
+  }
+
+  private attentionAction(row: ClientRow): { label: string; icon: string } {
+    return ({ activate: { label: 'Activate', icon: 'power_settings_new' }, renew: { label: 'Renew plan', icon: 'autorenew' }, plan: { label: 'Add plan', icon: 'add_card' }, remind: { label: 'Send reminder', icon: 'chat' }, call: { label: 'Offer help', icon: 'support_agent' } } as Record<AttentionAction, { label: string; icon: string }>)[row.health.action];
+  }
+  /** Runs the suggested follow-up for a client. */
+  act(row: ClientRow): void {
+    switch (row.health.action) {
+      case 'activate': this.toggle(row.item); break;
+      case 'renew': case 'plan': this.router.navigate(['/super-admin/subscriptions']); break;
+      default: this.whatsapp(row);
+    }
+  }
+  /** WhatsApp to the owner with a message that fits why they need attention. */
+  whatsapp(row: ClientRow): void {
+    const item = row.item;
+    const digits = `${item.countryCode || '+91'}${item.phoneNumber || ''}`.replace(/\D/g, '');
+    if (!item.phoneNumber) { this.toast.info(`${this.name(item)} has no mobile number on file.`); return; }
+    const owner = (item.fullName || 'there').split(' ')[0], institute = this.name(item), plan = item.subscription;
+    const text = plan?.status === 'dueSoon' ? `Hello ${owner}, a friendly reminder from EduNexa: the ${plan.plan} plan for ${institute} renews on ${this.day(plan.renewalDate)} (${this.rupees(plan.amount)}). Reply here if you need any help. Thank you!`
+      : plan?.status === 'expired' ? `Hello ${owner}, the EduNexa ${plan.plan} plan for ${institute} expired on ${this.day(plan.renewalDate)}. Renew it to keep your classes, fees and parents' app running without a break. Reply here and we'll help.`
+      : `Hello ${owner}, this is EduNexa support. We'd love to help ${institute} get the most out of EduNexa (${(row.health.reasons[0] || 'setup').toLowerCase()}). When is a good time for a quick call?`;
+    window.open(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  }
+  callLink(item: ApiWorkspace): string { return item.phoneNumber ? `tel:${item.countryCode || '+91'}${item.phoneNumber}` : ''; }
+
+  get dashRows(): ClientRow[] {
+    const q = this.dashSearch.toLowerCase().trim();
+    const rows = this.clients.filter(row => (!this.dashHealth || row.health.level === this.dashHealth) && (!this.dashType || row.item.workType === this.dashType)
+      && (!q || `${row.item.instituteName || ''} ${row.item.fullName || ''} ${row.item.phoneNumber || ''} ${row.item.email || ''} ${row.item.subscription?.plan || ''}`.toLowerCase().includes(q)));
+    const renewal = (row: ClientRow) => row.item.subscription ? new Date(row.item.subscription.renewalDate).getTime() : Number.MAX_SAFE_INTEGER;
+    const sorters: Record<string, (a: ClientRow, b: ClientRow) => number> = {
+      attention: (a, b) => a.health.score - b.health.score, students: (a, b) => b.item.students - a.item.students,
+      newest: (a, b) => new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime(), renewal: (a, b) => renewal(a) - renewal(b)
+    };
+    return rows.sort(sorters[this.dashSort]);
+  }
+  setHealthFilter(level: HealthLevel | ''): void { this.dashHealth = this.dashHealth === level ? '' : level; this.dashLimit = 8; }
+  healthTone(level: HealthLevel): Tone { return this.healthLevels.find(entry => entry.key === level)?.tone || 'neutral'; }
+  healthLabel(level: HealthLevel): string { return this.healthLevels.find(entry => entry.key === level)?.label || level; }
+  lastSeen(days: number | null): string { return days === null ? 'Never' : days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`; }
+  get greeting(): string { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'; }
+  get adminFirstName(): string { return (this.auth.displayName || 'there').split(' ')[0]; }
+  /** One line that tells the Super Admin what matters today. */
+  get briefing(): string {
+    const s = this.summary; if (!s) return '';
+    const parts: string[] = [];
+    if (this.attention.length) parts.push(`${this.healthCounts.watch + this.healthCounts.risk + this.healthCounts.inactive} client${this.healthCounts.watch + this.healthCounts.risk + this.healthCounts.inactive === 1 ? '' : 's'} need attention`);
+    if (s.subscriptions.dueSoon) parts.push(`${s.subscriptions.dueSoon} renewal${s.subscriptions.dueSoon === 1 ? '' : 's'} due soon`);
+    if (s.subscriptions.expired) parts.push(`${s.subscriptions.expired} plan${s.subscriptions.expired === 1 ? '' : 's'} expired`);
+    if (s.workspaces.newThisMonth) parts.push(`${s.workspaces.newThisMonth} new client${s.workspaces.newThisMonth === 1 ? '' : 's'} this month`);
+    return parts.length ? `${parts.join(' · ')}.` : 'Every client is healthy and up to date. Nice work!';
+  }
+  /** Revenue bars (height % of the best month). */
+  get revenueBars(): { label: string; amount: string; height: number }[] {
+    const months = this.summary?.revenue.byMonth || [];
+    const max = Math.max(1, ...months.map(item => item.amount));
+    return months.map(item => ({ label: this.monthName(item.month), amount: this.rupees(item.amount), height: Math.max(3, Math.round(item.amount / max * 100)) }));
+  }
+
   // ---------------------------------------------------------------- Workspaces list
 
   get filtered(): ApiWorkspace[] {
@@ -148,7 +278,7 @@ export class SuperAdminPageComponent implements OnInit {
     ).subscribe(ok => {
       if (!ok) return;
       this.platform.setActive(token, item._id, activate).subscribe({
-        next: updated => { Object.assign(item, updated); if (this.selected?._id === item._id) this.selected = updated; this.toast.success(`“${name}” ${activate ? 'activated' : 'deactivated'}.`); },
+        next: updated => { Object.assign(item, updated); if (this.selected?._id === item._id) this.selected = updated; if (this.mode === 'dashboard') this.buildSmart(); this.toast.success(`“${name}” ${activate ? 'activated' : 'deactivated'}.`); },
         error: (error: Error) => this.toast.error(error.message)
       });
     });

@@ -42,3 +42,27 @@
 .qa-amber{background:#fef3c7;color:#b45309}.qa-violet{background:#ede9fe;color:#6d28d9}.qa-teal{background:#ccfbf1;color:#0f766e}
 @media(max-width:1100px){.quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.setup-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.setup-head{grid-template-columns:1fr auto}.setup-progress{grid-column:1/-1;grid-row:2}.setup-steps{grid-template-columns:1fr}.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.enquiry-card{margin-bottom:16px}
+.enquiry-table-wrap{width:100%;overflow-x:auto}
+.enquiry-table{width:100%;border-collapse:collapse;font-size:13px}
+.enquiry-table th{text-align:left;font-size:12px;font-weight:600;color:#8a96a3;letter-spacing:.4px;padding:8px 10px;border-bottom:1px solid #edf0f3;white-space:nowrap}
+.enquiry-table td{padding:10px;border-bottom:1px solid #f1f3f5;vertical-align:top;color:#4a586b}
+.enquiry-table td strong,.enquiry-table td small{display:block}
+.enquiry-table td small{color:#8a96a3;margin-top:2px}
+.enquiry-table .enquiry-message{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}
+.enquiry-table a{color:#456edf;text-decoration:none;white-space:nowrap}
+.enquiry-table tr.is-new td:first-child{box-shadow:inset 3px 0 0 #f0a92a}
+.enquiry-source{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.enquiry-source mat-icon{font-size:16px;width:16px;height:16px;color:#8a96a3}
+.enquiry-empty{padding:8px 0}
+@media(max-width:700px){
+  .enquiry-table thead{display:none}
+  .enquiry-table,.enquiry-table tbody,.enquiry-table tr,.enquiry-table td{display:block;width:100%}
+  .enquiry-table tr{border:1px solid #edf0f3;border-radius:10px;padding:6px 4px;margin-bottom:10px}
+  .enquiry-table td{border:0;padding:5px 10px;display:flex;justify-content:space-between;gap:12px;text-align:right}
+  .enquiry-table td::before{content:attr(data-label);color:#8a96a3;font-size:12px;text-align:left;flex:none}
+  .enquiry-table td:first-child{display:block;text-align:left}
+  .enquiry-table td:first-child::before{display:none}
+  .enquiry-table .enquiry-message{max-width:100%}
+}

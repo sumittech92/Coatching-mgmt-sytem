@@ -1,5 +1,5 @@
 import { BottomNavItem } from '../shared/ui/bottom-nav/bottom-nav.component';
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { MockAuthService } from '../core/mock-auth.service';
@@ -10,7 +10,7 @@ import { FeeSubmission, FeeSubmissionService } from '../core/fee-submission.serv
 import { WebsiteContentService } from '../core/website-content.service';
 import { LibraryBook, LibraryService, LibraryView } from '../core/library.service';
 import { LibraryApiService } from '../core/library-api.service';
-import { forkJoin, of, switchMap, catchError } from 'rxjs';
+import { Observable, Subscription, forkJoin, of, switchMap, catchError, tap } from 'rxjs';
 import { BatchApiService } from '../core/batch-api.service';
 import { dayLabel } from '../core/api-client';
 import { PaymentDetails, PortalApiService, PortalAttendance, PortalClass, PortalFeeSubmission, PortalFees, PortalMaterial, PortalMe, PortalNotice, PortalOptionalSubjects, PortalResult, PortalSubject, PortalSyllabus, PortalTask, PortalTest, PortalUpdate } from '../core/portal-api.service';
@@ -20,6 +20,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { ReceiptPreviewComponent, ReceiptData } from '../shared/ui/receipt-preview/receipt-preview.component';
 interface PortalFee { month: string; amount: number; paid: number; due: number; status: string; date: string; mode: string; }
 interface PortalMenu { key: string; label: string; icon: string; }
+/** Everything the portal reads from crm-backend /portal for the student shown. */
+interface PortalData { classInfo?: PortalClass; subjects: PortalSubject[]; timetable: ApiPeriod[]; attendance?: PortalAttendance; fees?: PortalFees; tests: PortalTest[]; results: PortalResult[]; materials: PortalMaterial[]; notices: PortalNotice[]; updates: PortalUpdate[]; tasks: PortalTask[]; syllabus: PortalSyllabus[]; optional?: PortalOptionalSubjects; }
+const emptyPortal = (): PortalData => ({ subjects: [], timetable: [], tests: [], results: [], materials: [], notices: [], updates: [], tasks: [], syllabus: [] });
 /** A homework / assignment row (demo rows have only the first fields). */
 interface PortalTaskRow { subject: string; title: string; given: string; due: string; status: string; file?: string; taskCode?: string; fileUrl?: string; attachment?: { url: string; name: string } | null; remark?: string | null; canSubmit?: boolean; }
 const DAY_NAMES: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
@@ -31,7 +34,7 @@ const SUBMISSION_LABELS: Record<string, FeeSubmission['status']> = { pending: 'P
 const SUBJECT_ICONS: Record<string, string> = { english: 'translate', hindi: 'translate', sanskrit: 'translate', mathematics: 'calculate', science: 'science', physics: 'science', chemistry: 'science', biology: 'biotech', 'social science': 'public', 'computer science': 'computer', 'physical education': 'sports_soccer', 'art & craft': 'palette', evs: 'eco' };
 import { formatDate, formatPhone } from '../core/profile-format';
 @Component({ selector: 'app-student-portal', templateUrl: './student-portal.component.html', styleUrls: ['./student-portal.component.scss'] })
-export class StudentPortalComponent {
+export class StudentPortalComponent implements OnDestroy {
   section = 'dashboard'; menuOpen = false;
   private readonly coachingStudentMenu: PortalMenu[] = [{ key: 'dashboard', label: 'My Dashboard', icon: 'space_dashboard' }, { key: 'batch', label: 'My Batch', icon: 'groups' }, { key: 'live-classes', label: 'Live Classes', icon: 'video_camera_front' }, { key: 'attendance', label: 'Attendance', icon: 'event_available' }, { key: 'assignments', label: 'Assignments', icon: 'assignment' }, { key: 'tests', label: 'Tests', icon: 'quiz' }, { key: 'results', label: 'Results', icon: 'emoji_events' }, { key: 'materials', label: 'Study Material', icon: 'folder_open' }, { key: 'library', label: 'Library', icon: 'local_library' }, { key: 'notices', label: 'Notices', icon: 'campaign' }, { key: 'fees', label: 'Fees', icon: 'payments' }, { key: 'profile', label: 'Profile', icon: 'person_outline' }];
   private readonly schoolStudentMenu: PortalMenu[] = [{ key: 'dashboard', label: 'My Dashboard', icon: 'space_dashboard' }, { key: 'class', label: 'My Class', icon: 'meeting_room' }, { key: 'subjects', label: 'My Subjects', icon: 'menu_book' }, { key: 'timetable', label: 'Timetable', icon: 'schedule' }, { key: 'live-classes', label: 'Live Classes', icon: 'video_camera_front' }, { key: 'attendance', label: 'Attendance', icon: 'event_available' }, { key: 'homework', label: 'Homework', icon: 'edit_note' }, { key: 'assignments', label: 'Assignments', icon: 'assignment' }, { key: 'exams', label: 'Exams', icon: 'quiz' }, { key: 'mock-papers', label: 'Mock Papers', icon: 'description' }, { key: 'results', label: 'Results', icon: 'emoji_events' }, { key: 'materials', label: 'Study Material', icon: 'folder_open' }, { key: 'library', label: 'Library', icon: 'local_library' }, { key: 'notices', label: 'Notices', icon: 'campaign' }, { key: 'fees', label: 'Fees', icon: 'payments' }, { key: 'profile', label: 'Profile', icon: 'person_outline' }];
@@ -117,7 +120,24 @@ export class StudentPortalComponent {
   get pendingHomework(): number { return this.homework.filter(h => h.status === 'Pending' || h.status === 'Due' || h.status === 'Overdue').length; }
   get pendingAssignments(): number { return this.assignments.filter(a => a.status === 'Pending').length; }
   private readonly demoCalendar = Array.from({ length: 30 }, (_, i) => ({ day: i + 1, status: [3, 10, 17, 22].includes(i + 1) ? 'absent' : [6].includes(i + 1) ? 'leave' : [8, 19].includes(i + 1) ? 'late' : i < 28 ? 'present' : 'future' }));
-  constructor(private router: Router, public auth: MockAuthService, private tenant: TenantContextService, private toast: ToastService, private signOutFlow: SignOutService, private feeSubmissions: FeeSubmissionService, private demoLibrary: LibraryService, private libraryApi: LibraryApiService, public content: WebsiteContentService, private portalApi: PortalApiService, private dialog: MatDialog) { if (!this.live) this.applyApprovedPayments(); if (this.liveLibrary) this.libraryApi.loadMine(this.auth.token!).subscribe({ error: (error: Error) => this.toast.error(error.message) }); this.content.loadOwnerWebsite().subscribe(); this.update(router.url); router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(event => { this.update(event.urlAfterRedirects); this.menuOpen = false; }); if (this.live) { this.loadSeenNotices(); this.load(); } }
+  constructor(private router: Router, public auth: MockAuthService, private tenant: TenantContextService, private toast: ToastService, private signOutFlow: SignOutService, private feeSubmissions: FeeSubmissionService, private demoLibrary: LibraryService, private libraryApi: LibraryApiService, public content: WebsiteContentService, private portalApi: PortalApiService, private dialog: MatDialog) {
+    if (!this.live) this.applyApprovedPayments();
+    this.content.loadOwnerWebsite().subscribe();
+    this.update(router.url);
+    this.subscriptions.add(router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(event => { this.update(event.urlAfterRedirects); this.menuOpen = false; }));
+    if (this.live) { this.loadSeenNotices(); this.load(); }
+  }
+  /** The portal shell lives for the whole visit (see the routing module); these end when it is left. */
+  private readonly subscriptions = new Subscription();
+  private loadRun?: Subscription;
+  ngOnDestroy(): void { this.subscriptions.unsubscribe(); this.loadRun?.unsubscribe(); }
+  /** The library is read the first time its page is opened, not on every portal visit. */
+  private libraryLoaded = false;
+  private loadLibrary(): void {
+    if (this.libraryLoaded || !this.liveLibrary) return;
+    this.libraryLoaded = true;
+    this.subscriptions.add(this.libraryApi.loadMine(this.auth.token!).subscribe({ error: (error: Error) => { this.libraryLoaded = false; this.toast.error(error.message); } }));
+  }
   /** Phone tab bar (both student and parent menus have these pages); "More" opens the full menu. */
   readonly bottomNav: BottomNavItem[] = [{ label: 'Dashboard', icon: 'home', route: '/student/dashboard' }, { label: 'Profile', icon: 'person', route: '/student/profile' }, { label: 'Attendance', icon: 'schedule', route: '/student/attendance' }, { label: 'Notification', icon: 'notifications', route: '/student/notices', dot: true }];
   get menu(): PortalMenu[] {
@@ -240,6 +260,31 @@ export class StudentPortalComponent {
   }
   get todayLabel(): string { return (this.live ? new Date() : new Date(2026, 8, 28)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase(); }
   get greeting(): string { if (!this.live) return 'Good morning'; const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'; }
+  get greetingIcon(): string { if (!this.live) return '☀️'; const hour = new Date().getHours(); return hour < 12 ? '☀️' : hour < 17 ? '🌤️' : '🌙'; }
+  /** True while the home page's own data has not arrived yet (first load or after switching child). */
+  get dashboardLoading(): boolean { return this.live && this.loading && !this.portal.attendance && !this.portal.fees; }
+  /** Home page line under the greeting, built from what is actually pending for the student / child. */
+  get dashboardMessage(): string {
+    if (!this.live) return this.isParent ? `Here is ${this.childFirstName}’s learning snapshot.` : 'You’re making good progress. Here’s your learning snapshot.';
+    if (this.dashboardLoading) return 'Fetching your latest updates…';
+    const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+    const items: string[] = [];
+    if (!this.isParent) {
+      if (this.isSchool && this.pendingHomework) items.push(`${plural(this.pendingHomework, 'homework task')} due`);
+      if (this.pendingAssignments) items.push(`${plural(this.pendingAssignments, 'assignment')} to submit`);
+      const test = this.upcomingTests[0];
+      if (!this.isSchool && test) items.push(`${test.name} on ${test.date}`);
+    } else if (this.markedDays) {
+      items.push(`${this.attendanceRate}% attendance this month`);
+    }
+    if (this.feeDue > 0) items.push(`₹${this.feeDue.toLocaleString('en-IN')} fees due`);
+    const who = this.isParent ? `${this.childFirstName}’s` : 'Your';
+    if (!items.length) return this.isParent ? `${this.childFirstName} is all caught up. Here’s the learning snapshot.` : 'You’re all caught up. Here’s your learning snapshot.';
+    const list = items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0];
+    return `${who} snapshot: ${list}.`;
+  }
+  homeworkTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' { return status === 'Submitted' || status === 'Checked' ? 'success' : status === 'Overdue' ? 'danger' : status === 'Closed' ? 'neutral' : 'warning'; }
+  noticeIcon(type: string): string { return ({ Exam: 'assignment', Holiday: 'beach_access', 'Fee reminder': 'payments', 'New batch': 'groups', PTM: 'family_restroom', Important: 'priority_high', Event: 'event' } as Record<string, string>)[type] || 'campaign'; }
   // ---------- Live data (signed-in student or parent) ----------
   /** Real accounts read crm-backend; demo sessions keep the sample content above. */
   get live(): boolean { return !!this.auth.token && (this.auth.role === 'Student' || this.auth.role === 'Parent'); }
@@ -251,7 +296,7 @@ export class StudentPortalComponent {
   private pageAttendance?: PortalAttendance;
   private static monthKey(date: Date): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`; }
   private proofFile?: File;
-  readonly portal: { classInfo?: PortalClass; subjects: PortalSubject[]; timetable: ApiPeriod[]; attendance?: PortalAttendance; fees?: PortalFees; tests: PortalTest[]; results: PortalResult[]; materials: PortalMaterial[]; notices: PortalNotice[]; updates: PortalUpdate[]; tasks: PortalTask[]; syllabus: PortalSyllabus[]; optional?: PortalOptionalSubjects } = { subjects: [], timetable: [], tests: [], results: [], materials: [], notices: [], updates: [], tasks: [], syllabus: [] };
+  readonly portal: PortalData = emptyPortal();
   /** Optional subjects being picked on the Exams page (saved with "Save choice"). */
   optionalPicks: string[] = [];
   savingOptional = false;
@@ -261,36 +306,52 @@ export class StudentPortalComponent {
   private liveFees: PortalFee[] = [];
   private liveSubmissions: FeeSubmission[] = [];
 
-  /** Loads the student (or the parent's chosen child) and every portal section. One failing section does not hide the rest. */
+  /**
+   * Loads the student (or the parent's chosen child), then each portal section. Runs once per portal visit (and on
+   * "Switch child"); calls go out dashboard-first and each section shows as soon as its own reply arrives, so the
+   * home page does not wait for timetable / syllabus etc. Sections a role never shows are not requested.
+   * One failing section does not hide the rest.
+   */
   load(): void {
     const token = this.auth.token!;
     const month = StudentPortalComponent.monthKey(new Date());
     this.attendanceMonth = month;
     this.pageAttendance = undefined;
-    const safe = <T>(source: import('rxjs').Observable<T>, fallback: T) => source.pipe(catchError(() => of(fallback)));
+    // A newer load (child switched) replaces one still in flight instead of racing it.
+    this.loadRun?.unsubscribe();
     this.loading = true;
-    this.portalApi.me(token, this.childCode).pipe(switchMap(me => {
+    this.loadRun = this.portalApi.me(token, this.childCode).pipe(switchMap(me => {
+      if (this.me?.student.studentCode !== me.student.studentCode) { Object.assign(this.portal, emptyPortal()); this.selectedBatch = 0; this.buildView(); }
       this.me = me;
       this.childCode = me.student.studentCode;
       const child = this.childCode;
       const school = me.student.workType === 'school';
-      return forkJoin({
-        classInfo: safe(this.portalApi.classInfo(token, child), undefined as PortalClass | undefined),
-        subjects: school ? safe(this.portalApi.subjects(token, child), [] as PortalSubject[]) : of([] as PortalSubject[]),
-        timetable: school ? safe(this.portalApi.timetable(token, child), [] as ApiPeriod[]) : of([] as ApiPeriod[]),
-        attendance: safe(this.portalApi.attendance(token, month, child), undefined as PortalAttendance | undefined),
-        fees: safe(this.portalApi.fees(token, child), undefined as PortalFees | undefined),
-        tests: safe(this.portalApi.tests(token, child), [] as PortalTest[]),
-        results: safe(this.portalApi.results(token, child), [] as PortalResult[]),
-        materials: safe(this.portalApi.materials(token, child), [] as PortalMaterial[]),
-        notices: safe(this.portalApi.notices(token, child), [] as PortalNotice[]),
-        updates: safe(this.portalApi.updates(token, child), [] as PortalUpdate[]),
-        tasks: safe(this.portalApi.tasks(token, child), [] as PortalTask[]),
-        syllabus: safe(this.portalApi.syllabus(token, child), [] as PortalSyllabus[]),
-        optional: school ? safe(this.portalApi.optionalSubjects(token, child), undefined as PortalOptionalSubjects | undefined) : of(undefined as PortalOptionalSubjects | undefined)
-      });
+      const student = this.auth.role === 'Student';
+      /** Reads one section; on failure keeps what is shown. */
+      const part = <K extends keyof PortalData>(key: K, source: Observable<PortalData[K]>) => source.pipe(
+        catchError(() => of(this.portal[key])),
+        tap(value => {
+          this.portal[key] = value;
+          if (key === 'optional') this.optionalPicks = [...(this.portal.optional?.chosen || [])];
+          if (key === 'notices') { if (this.section === 'notices') this.markNoticesSeen(); this.refreshNoticeDot(); }
+          this.buildView();
+        })
+      );
+      const parts: Observable<unknown>[] = [
+        // Home page first.
+        part('attendance', this.portalApi.attendance(token, month, child)),
+        part('fees', this.portalApi.fees(token, child)),
+        part('results', this.portalApi.results(token, child)),
+        part('notices', this.portalApi.notices(token, child)),
+        part('classInfo', this.portalApi.classInfo(token, child)),
+        ...(student ? [part('materials', this.portalApi.materials(token, child)), part('tasks', this.portalApi.tasks(token, child)), part('tests', this.portalApi.tests(token, child))] : [part('updates', this.portalApi.updates(token, child))]),
+        // Other pages.
+        part('syllabus', this.portalApi.syllabus(token, child)),
+        ...(student && school ? [part('subjects', this.portalApi.subjects(token, child)), part('timetable', this.portalApi.timetable(token, child)), part('optional', this.portalApi.optionalSubjects(token, child))] : [])
+      ];
+      return forkJoin(parts);
     })).subscribe({
-      next: data => { this.selectedBatch = 0; Object.assign(this.portal, data); this.optionalPicks = [...(data.optional?.chosen || [])]; this.buildView(); this.loading = false; if (this.section === 'notices') this.markNoticesSeen(); this.refreshNoticeDot(); },
+      next: () => { this.loading = false; },
       error: (error: Error) => { this.loading = false; this.toast.error(error.message); }
     });
   }
@@ -517,7 +578,7 @@ export class StudentPortalComponent {
   get paidTotal(): number { return this.fees.reduce((sum, fee) => sum + fee.paid, 0); }
   get feeDue(): number { return this.fees.reduce((sum, fee) => sum + fee.due, 0); }
   get sectionLabel(): string { return this.menu.find(item => item.key === this.section)?.label || 'Overview'; }
-  private update(url: string): void { const part = url.split('?')[0].split('/').filter(Boolean)[1]; this.section = part || 'dashboard'; if (this.section === 'notices') this.markNoticesSeen(); }
+  private update(url: string): void { const part = url.split('?')[0].split('/').filter(Boolean)[1]; this.section = part || 'dashboard'; if (this.section === 'notices') this.markNoticesSeen(); if (this.section === 'library') this.loadLibrary(); }
   go(key: string): void { this.router.navigate(['/student', key === 'dashboard' ? 'dashboard' : key]); }
   download(file: string): void { if (/^https?:\/\//.test(file)) { window.open(file, '_blank', 'noopener'); return; } const blob = new Blob([`EduNexa student portal demo file: ${file}`], { type: 'text/plain' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.endsWith('.mp4') ? 'lesson-recording.txt' : file; a.click(); URL.revokeObjectURL(a.href); this.toast.success(`Download started: ${a.download}`); }
   /** Demo receipt (sample data). */

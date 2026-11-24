@@ -28,32 +28,32 @@
                         alt=""><span>{{firstName}}</span><mat-icon>expand_more</mat-icon></button>
                 <mat-menu #profileMenu="matMenu" xPosition="before"><button mat-menu-item (click)="go('profile')"><mat-icon>person_outline</mat-icon>My profile</button><button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>Log out</button></mat-menu></div>
         </header>
+        <mat-progress-bar class="portal-loading" *ngIf="live && loading" mode="indeterminate"></mat-progress-bar>
         <main class="portal-content" [ngSwitch]="activeSection">
             <section *ngSwitchCase="'dashboard'">
                 <div class="welcome-row">
                     <div>
                         <div class="welcome-date">{{todayLabel}}</div>
-                        <h1>{{greeting}}, {{firstName}} <span>☀️</span></h1>
-                        <p>{{isParent ? 'Here is ' + childFirstName + '’s learning snapshot.' : 'You’re making good
-                            progress. Here’s your learning snapshot.'}}</p>
+                        <h1>{{greeting}}, {{firstName}} <span>{{greetingIcon}}</span></h1>
+                        <p>{{dashboardMessage}}</p>
                     </div><span class="course-chip"><mat-icon>school</mat-icon> {{academicPlacement}}</span>
                 </div>
                 <div class="portal-summary">
                     <article class="summary-card attendance-summary"><span
-                            class="summary-icon"><mat-icon>event_available</mat-icon></span><small>ATTENDANCE</small><strong>{{attendanceRate}}<span>%</span></strong>
+                            class="summary-icon"><mat-icon>event_available</mat-icon></span><small>ATTENDANCE</small><strong>{{dashboardLoading ? '—' : attendanceRate}}<span *ngIf="!dashboardLoading">%</span></strong>
                         <div class="summary-meter"><i [style.width.%]="attendanceRate"></i></div>
-                        <p>{{attendanceVerdict}} · {{attendanceDays}} of {{markedDays}} days</p>
+                        <p>{{dashboardLoading ? 'Loading…' : attendanceVerdict + ' · ' + attendanceDays + ' of ' + markedDays + ' days'}}</p>
                     </article>
                     <article class="summary-card fee-summary"><span
                             class="summary-icon"><mat-icon>payments</mat-icon></span><small>PENDING
-                            FEES</small><strong>₹{{feeDue | number}}</strong>
-                        <p>{{paymentDescription}}</p><button (click)="go('fees')">View payment details
+                            FEES</small><strong>{{dashboardLoading ? '—' : '₹' + (feeDue | number)}}</strong>
+                        <p>{{dashboardLoading ? 'Loading…' : paymentDescription}}</p><button (click)="go('fees')">View payment details
                             <mat-icon>arrow_forward</mat-icon></button>
                     </article>
                     <article class="summary-card result-summary"><span
                             class="summary-icon"><mat-icon>emoji_events</mat-icon></span><small>LATEST
                             RESULT</small><strong>{{latestResult ? latestResult.percentage : '—'}}<span *ngIf="latestResult">%</span></strong>
-                        <p>{{latestResult ? latestAssessment + ' · ' + latestSubject : 'No results published yet'}}</p><button (click)="go('results')">View all results
+                        <p>{{latestResult ? latestAssessment + ' · ' + latestSubject : dashboardLoading ? 'Loading…' : 'No results published yet'}}</p><button (click)="go('results')">View all results
                             <mat-icon>arrow_forward</mat-icon></button>
                     </article>
                 </div>
@@ -66,9 +66,9 @@
                             </div><button (click)="go('notices')">See all</button>
                         </div>
                         <article class="notice-item" *ngFor="let item of notices | slice:0:2"><span class="notice-mark"
-                                [ngClass]="item.tone"><mat-icon>{{item.type==='Exam'?'assignment':'event'}}</mat-icon></span><span><strong>{{item.title}}</strong><small>{{item.body}}</small><em>{{item.date}}
+                                [ngClass]="item.tone"><mat-icon>{{noticeIcon(item.type)}}</mat-icon></span><span><strong>{{item.title}}</strong><small>{{item.body}}</small><em>{{item.date}}
                                     · {{item.type}}</em></span></article>
-                        <p class="cell-note" *ngIf="!notices.length">No notices right now.</p>
+                        <p class="cell-note" *ngIf="!notices.length && !loading">No notices right now.</p>
                     </div>
                     <div class="portal-panel attendance-mini">
                         <div class="panel-heading">
@@ -96,7 +96,7 @@
                                 [ngClass]="item.type.toLowerCase()"><mat-icon>{{item.type==='Video'?'play_circle':item.type==='Assignment'?'assignment':'picture_as_pdf'}}</mat-icon></span><span><strong>{{item.title}}</strong><small>{{item.subject}}
                                     · {{item.date}}</small></span><button mat-icon-button
                                 (click)="download(item.file)"><mat-icon>download</mat-icon></button></article>
-                        <p class="cell-note" *ngIf="!materials.length">No materials shared yet.</p>
+                        <p class="cell-note" *ngIf="!materials.length && !loading">No materials shared yet.</p>
                     </div>
                     <div class="portal-panel materials-panel" *ngIf="!isParent && isSchool">
                         <div class="panel-heading">
@@ -108,8 +108,8 @@
                         <article class="material-item" *ngFor="let item of homework | slice:0:3"><span
                                 class="material-type assignment"><mat-icon>edit_note</mat-icon></span><span><strong>{{item.title}}</strong><small>{{item.subject}}
                                     · Due {{item.due}}</small></span><app-status-badge [label]="item.status"
-                                [tone]="item.status==='Submitted'?'success':'warning'"></app-status-badge></article>
-                        <p class="cell-note" *ngIf="!homework.length">No homework right now.</p>
+                                [tone]="homeworkTone(item.status)"></app-status-badge></article>
+                        <p class="cell-note" *ngIf="!homework.length && !loading">No homework right now.</p>
                     </div>
                     <div class="portal-panel materials-panel" *ngIf="!isParent && !isSchool">
                         <div class="panel-heading">
@@ -121,7 +121,7 @@
                         <article class="material-item" *ngFor="let test of upcomingTests | slice:0:3"><span
                                 class="material-type assignment"><mat-icon>quiz</mat-icon></span><span><strong>{{test.name}}</strong><small>{{test.subject}}
                                     · {{test.date}}<ng-container *ngIf="test.time"> · {{test.time}}</ng-container></small></span></article>
-                        <p class="cell-note" *ngIf="!upcomingTests.length">No upcoming tests.</p>
+                        <p class="cell-note" *ngIf="!upcomingTests.length && !loading">No upcoming tests.</p>
                     </div>
                     <div class="portal-panel updates-panel" *ngIf="isParent">
                         <div class="panel-heading">
@@ -130,12 +130,12 @@
                                 <p>From your learning community</p>
                             </div><button (click)="go('updates')">See all</button>
                         </div>
-                        <article class="update-item" *ngFor="let item of updates"><span class="update-bullet"></span>
+                        <article class="update-item" *ngFor="let item of updates | slice:0:3"><span class="update-bullet"></span>
                             <div><strong>{{item.title}}</strong>
                                 <p>{{item.body}}</p><small>{{item.date}} · {{item.type}}</small>
                             </div>
                         </article>
-                        <p class="cell-note" *ngIf="!updates.length">No updates yet.</p>
+                        <p class="cell-note" *ngIf="!updates.length && !loading">No updates yet.</p>
                     </div>
                 </div>
             </section>
@@ -447,7 +447,7 @@
                 </div>
                 <div class="portal-notices">
                     <article *ngFor="let item of notices"><span class="notice-mark"
-                            [ngClass]="item.tone"><mat-icon>{{item.type==='Exam'?'assignment':'event'}}</mat-icon></span>
+                            [ngClass]="item.tone"><mat-icon>{{noticeIcon(item.type)}}</mat-icon></span>
                         <div>
                             <div class="notice-meta">{{item.type}} <span>· {{item.date}}</span></div>
                             <h2>{{item.title}}</h2>

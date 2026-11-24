@@ -11,12 +11,18 @@ export interface Report { type: ReportType; from: string; to: string; summary: {
 
 interface DashItem { time: string; title: string; detail: string; status: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info'; }
 /** Owner home page figures from crm-backend. */
+export interface DashEnquiry {
+  enquiryCode: string; studentName: string; parentName: string | null; phone: string; className: string | null; message: string | null;
+  source: 'website' | 'referral' | 'instagram' | 'walkIn' | 'phone'; status: 'new' | 'contacted' | 'interested' | 'joined' | 'rejected'; date: string;
+}
 export interface OwnerDashboard {
   role: 'owner'; workType: 'school' | 'coaching';
   students: { total: number; newThisMonth: number }; teachers: number; classes: { courses: number; batches: number };
   attendanceToday: { marked: number; present: number; percent: number };
   fees: { today: number; month: number; pending: number; pendingStudents: number; monthRate: number };
   enquiries: { new: number; followUpsDue: number; thisMonth: number };
+  /** Newest enquiries (website form, phone, walk-in…), newest first. */
+  recentEnquiries?: DashEnquiry[];
   recentAdmissions: { name: string; course: string; time: string; initials: string }[];
   pendingFees: { name: string; detail: string; amount: number }[];
   attendanceByGroup: { name: string; present: number; total: number }[];

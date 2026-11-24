@@ -5,32 +5,40 @@ import { RoleAccessGuard } from '../core/role-access.guard';
 const portalAccess = [RoleAccessGuard];
 const portalRoles = { roles: ['Student', 'Parent'] };
 const studentOnly = { roles: ['Student'] };
-const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-  { path: 'dashboard', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  { path: 'profile', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  { path: 'family', component: StudentPortalComponent, canActivate: portalAccess, data: { roles: ['Parent'] } },
-  { path: 'attendance', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  { path: 'fees', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  { path: 'results', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  { path: 'materials', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'library', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'notices', component: StudentPortalComponent, canActivate: portalAccess, data: portalRoles },
-  // Parent menu only: school / institute updates feed.
-  { path: 'updates', component: StudentPortalComponent, canActivate: portalAccess, data: { roles: ['Parent'] } },
-  // Coaching student
-  { path: 'batch', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'tests', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  // School student
-  { path: 'class', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'subjects', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'timetable', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'homework', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'exams', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  // Both workspaces
-  { path: 'assignments', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  { path: 'live-classes', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly },
-  // School students in Classes 9–12
-  { path: 'mock-papers', component: StudentPortalComponent, canActivate: portalAccess, data: studentOnly }
-];
+/** A page of the portal: no component of its own, so the shell below stays alive (and keeps its data) between pages. */
+const page = (path: string, data: { roles: string[] }) => ({ path, canActivate: portalAccess, data, children: [] });
+/**
+ * One StudentPortalComponent for the whole portal. Before, every page had its own route to the component, so each
+ * menu click destroyed and re-created it and every portal API was called again.
+ */
+const routes: Routes = [{
+  path: '', component: StudentPortalComponent, children: [
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    page('dashboard', portalRoles),
+    page('profile', portalRoles),
+    page('family', { roles: ['Parent'] }),
+    page('attendance', portalRoles),
+    page('fees', portalRoles),
+    page('results', portalRoles),
+    page('materials', studentOnly),
+    page('library', studentOnly),
+    page('notices', portalRoles),
+    // Parent menu only: school / institute updates feed.
+    page('updates', { roles: ['Parent'] }),
+    // Coaching student
+    page('batch', studentOnly),
+    page('tests', studentOnly),
+    // School student
+    page('class', studentOnly),
+    page('subjects', studentOnly),
+    page('timetable', studentOnly),
+    page('homework', studentOnly),
+    page('exams', studentOnly),
+    // Both workspaces
+    page('assignments', studentOnly),
+    page('live-classes', studentOnly),
+    // School students in Classes 9–12
+    page('mock-papers', studentOnly)
+  ]
+}];
 @NgModule({imports:[RouterModule.forChild(routes)],exports:[RouterModule]}) export class StudentPortalRoutingModule {}

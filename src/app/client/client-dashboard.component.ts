@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { OwnerDashboard, ReportApiService, TeacherDashboard } from '../core/report-api.service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { DashEnquiry, OwnerDashboard, ReportApiService, TeacherDashboard } from '../core/report-api.service';
 import { SyllabusApiService } from '../core/syllabus-api.service';
 import { ToastService } from '../core/toast.service';
 import { TenantContextService } from '../core/tenant-context.service';
@@ -9,7 +9,7 @@ interface QuickAction { label: string; icon: string; link: string; module?: stri
 interface SetupStep { label: string; hint: string; link: string; done: boolean; }
 interface DashItem { time: string; title: string; detail: string; status: string; tone: 'success'|'warning'|'danger'|'neutral'|'info'; }
 @Component({ selector: 'app-client-dashboard', templateUrl: './client-dashboard.component.html', styleUrls: ['./client-dashboard.component.scss', './dashboard-typography.component.scss', './teacher-dashboard.component.scss'] })
-export class ClientDashboardComponent implements OnInit {
+export class ClientDashboardComponent implements OnInit, OnDestroy {
   /** Real figures for a signed-in owner / teacher; demo sessions keep the sample content below. */
   dash?: OwnerDashboard;
   teacherDash?: TeacherDashboard;
@@ -19,7 +19,7 @@ export class ClientDashboardComponent implements OnInit {
   ngOnInit(): void {
     if (!this.auth.token) return;
     this.reports.dashboard(this.auth.token).subscribe({
-      next: data => { if (data.role === 'teacher') this.teacherDash = data; else this.dash = data; },
+      next: data => { if (data.role === 'teacher') this.teacherDash = data; else { this.dash = data; this.startEnquiryRefresh(); } },
       error: (error: Error) => this.toast.error(`Dashboard: ${error.message}`)
     });
     if (this.auth.role === 'Owner') this.syllabusApi.overview(this.auth.token).subscribe({
@@ -32,6 +32,48 @@ export class ClientDashboardComponent implements OnInit {
       error: () => { /* the strip is optional */ }
     });
   }
+  ngOnDestroy(): void { if (this.refreshTimer) clearInterval(this.refreshTimer); }
+  /**
+   * New enquiries (e.g. sent from the institute website) appear on their own: the owner dashboard is re-read every
+   * minute while the browser tab is visible, and the owner is told when new ones have come in.
+   */
+  private refreshTimer?: ReturnType<typeof setInterval>;
+  private refreshing = false;
+  private startEnquiryRefresh(): void {
+    if (this.refreshTimer || this.auth.role !== 'Owner' || !this.showEnquiries) return;
+    this.refreshTimer = setInterval(() => {
+      const token = this.auth.token;
+      if (!token || this.refreshing || document.visibilityState !== 'visible') return;
+      this.refreshing = true;
+      const known = new Set((this.dash?.recentEnquiries || []).map(item => item.enquiryCode));
+      this.reports.dashboard(token).subscribe({
+        next: data => {
+          this.refreshing = false;
+          if (data.role === 'teacher') return;
+          const fresh = (data.recentEnquiries || []).filter(item => !known.has(item.enquiryCode));
+          this.dash = data;
+          if (known.size && fresh.length) this.toast.info(fresh.length === 1 ? `New enquiry from ${fresh[0].studentName}.` : `${fresh.length} new enquiries received.`);
+        },
+        error: () => { this.refreshing = false; /* try again next minute */ }
+      });
+    }, 60000);
+  }
+  /** Dashboard enquiries table (hidden when the Super Admin has turned Admissions off). */
+  get showEnquiries(): boolean { return this.auth.isModuleOn('admissions'); }
+  get recentEnquiries(): DashEnquiry[] { return this.dash ? this.dash.recentEnquiries || [] : this.demoEnquiries; }
+  enquirySource(source: string): string { return ({ website: 'Website', referral: 'Referral', instagram: 'Instagram', walkIn: 'Walk-in', phone: 'Phone' } as Record<string, string>)[source] || source; }
+  enquiryStatus(status: string): string { return status.charAt(0).toUpperCase() + status.slice(1); }
+  enquiryTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' | 'info' { return status === 'new' ? 'warning' : status === 'joined' ? 'success' : status === 'rejected' ? 'danger' : status === 'interested' ? 'info' : 'neutral'; }
+  enquiryDate(date: string): string {
+    const when = new Date(date); const today = new Date();
+    const sameDay = when.toDateString() === today.toDateString();
+    return sameDay ? when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : when.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  }
+  private readonly demoEnquiries: DashEnquiry[] = [
+    { enquiryCode: '100001', studentName: 'Riya Verma', parentName: 'Sunil Verma', phone: '+91 98765 11111', className: 'Class 11 Science', message: 'Are weekend batches available?', source: 'website', status: 'new', date: new Date().toISOString() },
+    { enquiryCode: '100002', studentName: 'Kabir Singh', parentName: 'Anita Singh', phone: '+91 98765 22222', className: 'Class 10 Foundation', message: null, source: 'phone', status: 'contacted', date: new Date(Date.now() - 86400000).toISOString() },
+    { enquiryCode: '100003', studentName: 'Sara Khan', parentName: null, phone: '+91 98765 33333', className: 'Class 12 Science', message: null, source: 'walkIn', status: 'interested', date: new Date(Date.now() - 2 * 86400000).toISOString() }
+  ];
   /** One-click shortcuts for the owner's everyday work (modules turned off by the Super Admin are hidden). */
   get quickActions(): QuickAction[] {
     const actions: QuickAction[] = [
