@@ -38,26 +38,26 @@
     </div>
     <mat-icon>unfold_more</mat-icon>
   </div>
+  <div class="menu-search" *ngIf="navigation.length > 8">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Search menu" aria-label="Search menu" [(ngModel)]="menuSearch" (keydown.escape)="menuSearch = ''" />
+    <button type="button" *ngIf="menuSearch" (click)="menuSearch = ''" aria-label="Clear search"><mat-icon>close</mat-icon></button>
+  </div>
   <nav class="sidebar-menu" aria-label="Main navigation">
-    <ng-container *ngFor="let item of navigation">
-      <div
-        class="nav-section"
-        *ngIf="navigation.indexOf(item) === 0 || navigation[navigation.indexOf(item) - 1].section !== item.section"
-      >
-        {{ item.section }}
-      </div>
-      <a
-        class="nav-item"
-        [routerLink]="item.route"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
-        ><mat-icon>{{ item.icon }}</mat-icon
-        ><span>{{ item.label }}</span></a
-      >
-    </ng-container>
+    <a
+      *ngFor="let item of shownNavigation; trackBy: trackByRoute"
+      class="nav-item"
+      [routerLink]="item.route"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+      [attr.title]="item.label"
+      ><span class="nav-icon" [ngClass]="toneFor(item.section)"><mat-icon>{{ item.icon }}</mat-icon></span
+      ><span class="nav-label">{{ item.label }}</span><mat-icon class="nav-chevron">chevron_right</mat-icon></a
+    >
+    <p class="menu-empty" *ngIf="!shownNavigation.length">No page matches “{{ menuSearch }}”.</p>
   </nav>
   <div class="sidebar-footer">
-    <div class="help-icon"><mat-icon>help_outline</mat-icon></div>
+    <div class="help-icon"><mat-icon>support_agent</mat-icon></div>
     <div><strong>Need a hand?</strong><small>Visit our help center</small></div>
     <mat-icon class="footer-arrow">arrow_forward</mat-icon>
   </div>

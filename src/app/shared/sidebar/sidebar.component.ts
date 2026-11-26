@@ -14,9 +14,27 @@ export class SidebarComponent {
   private readonly navigationCache = new Map<string, { label: string; icon: string; route: string; section: string }[]>();
   constructor(public sidebarservice: SidebarService, public tenant: TenantContextService, public auth: MockAuthService, private router: Router, private signOutFlow: SignOutService, public content: WebsiteContentService) {
     this.currentPath = router.url;
-    router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(event => { this.currentPath = event.urlAfterRedirects; this.sidebarservice.setSidebarState(false); });
+    router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(event => { this.currentPath = event.urlAfterRedirects; this.menuSearch = ''; this.sidebarservice.setSidebarState(false); });
   }
   logout(): void { this.signOutFlow.signOut(); }
+  /** Quick filter for the menu (the list has no group headings, so typing is the fastest way to a page). */
+  menuSearch = '';
+  get shownNavigation(): { label: string; icon: string; route: string; section: string }[] {
+    const q = this.menuSearch.trim().toLowerCase();
+    return q ? this.navigation.filter(item => item.label.toLowerCase().includes(q)) : this.navigation;
+  }
+  trackByRoute(_: number, item: { route: string }): string { return item.route; }
+  /** Icon colour by the page's area, so related pages still look related without headings. */
+  toneFor(section: string): string {
+    return ({
+      HOME: 'tone-blue', PLATFORM: 'tone-blue', SCHOOL: 'tone-blue', WORKSPACE: 'tone-blue', LEARNING: 'tone-blue',
+      ACADEMICS: 'tone-violet', CLASSROOM: 'tone-violet', TEACHING: 'tone-violet', CATALOG: 'tone-violet',
+      PEOPLE: 'tone-teal', STUDENTS: 'tone-teal', MANAGE: 'tone-teal', SALES: 'tone-teal',
+      DAILY: 'tone-amber', FINANCE: 'tone-amber',
+      ASSESSMENT: 'tone-rose', RESOURCES: 'tone-cyan', COMMUNICATION: 'tone-pink', MARKETING: 'tone-pink', DISCOVER: 'tone-cyan',
+      INSIGHTS: 'tone-indigo', SETTINGS: 'tone-slate', SYSTEM: 'tone-slate', ACCOUNT: 'tone-slate', 'DEMO PANELS': 'tone-slate'
+    } as Record<string, string>)[section] || 'tone-blue';
+  }
   /** Owner/Teacher workspaces show the logo the owner uploaded; Super Admin and the shop keep the EduNexa brand. */
   get workspaceLogo(): string | null { return this.currentPath.startsWith('/super-admin') || this.currentPath.startsWith('/shop') ? null : this.content.customLogo; }
   getSideBarSate(): boolean { return this.sidebarservice.getSidebarState(); }
