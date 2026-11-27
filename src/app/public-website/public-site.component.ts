@@ -23,6 +23,7 @@ const INQUIRY_VALIDATORS: Record<string, ValidatorFn[]> = {
   parentName: [AppValidators.required, AppValidators.personName, Validators.maxLength(60)],
   phone: [AppValidators.required, AppValidators.mobile],
   course: [AppValidators.required],
+  address: [Validators.maxLength(250)],
   message: [Validators.maxLength(500)],
 };
 @Component({
@@ -43,7 +44,7 @@ export class PublicSiteComponent implements AfterViewInit, OnDestroy {
   siteState: "loading" | "ready" | "missing" = "ready";
   /** The signed-in Owner viewing their own hidden website: shown with a banner, enquiries are not sent. */
   preview = false;
-  inquiry = { name: "", parent: "", phone: "", course: "", message: "" };
+  inquiry = { name: "", parent: "", phone: "", course: "", address: "", message: "" };
   private readonly baseNav = [
     { key: "home", label: "Home" },
     { key: "about", label: "About" },
@@ -181,14 +182,14 @@ export class PublicSiteComponent implements AfterViewInit, OnDestroy {
       return;
     }
     if (this.sending) return;
-    this.inquiry = { ...this.inquiry, name: this.inquiry.name.trim(), parent: this.inquiry.parent.trim(), phone: normalizeMobile(this.inquiry.phone), message: this.inquiry.message.trim() };
+    this.inquiry = { ...this.inquiry, name: this.inquiry.name.trim(), parent: this.inquiry.parent.trim(), phone: normalizeMobile(this.inquiry.phone), address: this.inquiry.address.trim(), message: this.inquiry.message.trim() };
     if (this.preview) { this.toast.info("This is a preview of your hidden website. Publish it on the Website page to receive enquiries."); return; }
     // Demo websites have no owner account, so their enquiries are not saved.
     if (!this.site) { this.submitted = true; this.toast.success(`Thanks, ${this.inquiry.name}! We will call you soon.`); return; }
     this.sending = true;
     this.admissionApi.submitPublic(this.site.siteSlug, {
       studentName: this.inquiry.name, parentName: this.inquiry.parent, countryCode: "+91", phoneNumber: this.inquiry.phone,
-      className: this.inquiry.course, ...(this.inquiry.message ? { message: this.inquiry.message } : {}),
+      className: this.inquiry.course, ...(this.inquiry.address ? { address: this.inquiry.address } : {}), ...(this.inquiry.message ? { message: this.inquiry.message } : {}),
     }).subscribe({
       next: () => { this.sending = false; this.submitted = true; this.toast.success(`Thanks, ${this.inquiry.name}! We will call you soon.`); },
       error: (error: Error) => { this.sending = false; this.toast.error(error.message); },

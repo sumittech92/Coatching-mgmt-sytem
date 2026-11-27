@@ -23,7 +23,12 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatRippleModule } from '@angular/material/core';
-import { MatNativeDateModule } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_LOCALE, MatNativeDateModule } from '@angular/material/core';
+import { AppDateAdapter } from '../core/app-date-adapter';
+import { MAT_FORM_FIELD_DEFAULT_OPTIONS, MatFormFieldDefaultOptions } from '@angular/material/form-field';
+
+/** Every field: outline box, label always above it (see material-modern.scss), hint / error space only when shown. */
+const FIELD_DEFAULTS: MatFormFieldDefaultOptions = { appearance: 'outline', floatLabel: 'always', subscriptSizing: 'dynamic' };
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -35,5 +40,9 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { NgxMaterialTimepickerModule } from 'ngx-material-timepicker';
 
 const material = [NgChartsModule, MatButtonModule, MatButtonToggleModule, MatDividerModule, MatIconModule, MatTooltipModule, MatInputModule, MatSelectModule, MatToolbarModule, MatCardModule, MatFormFieldModule, MatMenuModule, MatGridListModule, MatBadgeModule, MatListModule, MatDialogModule, MatSidenavModule, MatExpansionModule, MatDatepickerModule, MatChipsModule, MatTabsModule, MatRippleModule, MatNativeDateModule, MatCheckboxModule, MatRadioModule, MatSlideToggleModule, MatTableModule, NgApexchartsModule, MatProgressBarModule, MatProgressSpinnerModule, MatPaginatorModule, MatSnackBarModule, NgxMaterialTimepickerModule];
-@NgModule({ imports: [CommonModule, ...material], exports: [...material] })
+@NgModule({
+  imports: [CommonModule, ...material], exports: [...material],
+  // Every datepicker shows and reads DD/MM/YYYY.
+  providers: [{ provide: MAT_DATE_LOCALE, useValue: 'en-GB' }, { provide: DateAdapter, useClass: AppDateAdapter }, { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: FIELD_DEFAULTS }]
+})
 export class MatModule {}

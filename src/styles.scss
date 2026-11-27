@@ -345,23 +345,7 @@ mat-label {
     font-size: clamp(15px, 14.648px + 0.0939vw, 16px);
 }
 
-.light_mode .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mat-mdc-floating-label {
-    top: 19px !important;
-}
-
-.mat-mdc-form-field-subscript-wrapper {
-    display: none !important;
-}
-
-
-.light_mode .mat-mdc-text-field-wrapper.mdc-text-field--outlined .mat-mdc-form-field-infix {
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-
-.light_mode .mat-mdc-form-field-infix {
-    min-height: 45px;
-}
+/* Form field size, labels, hints and errors: see assets/scss/material-modern.scss. */
 
 
 

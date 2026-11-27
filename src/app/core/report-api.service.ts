@@ -12,7 +12,7 @@ export interface Report { type: ReportType; from: string; to: string; summary: {
 interface DashItem { time: string; title: string; detail: string; status: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info'; }
 /** Owner home page figures from crm-backend. */
 export interface DashEnquiry {
-  enquiryCode: string; studentName: string; parentName: string | null; phone: string; className: string | null; message: string | null;
+  enquiryCode: string; studentName: string; parentName: string | null; phone: string; className: string | null; address?: string | null; message: string | null;
   source: 'website' | 'referral' | 'instagram' | 'walkIn' | 'phone'; status: 'new' | 'contacted' | 'interested' | 'joined' | 'rejected'; date: string;
 }
 export interface OwnerDashboard {

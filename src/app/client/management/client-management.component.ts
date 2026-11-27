@@ -446,7 +446,7 @@ export class ClientManagementComponent implements OnInit {
   /** Website enquiries can name a class that is not in the dialog's list, so keep it selectable; the visitor's question shows as notes. */
   private admissionFields(row?: Row): RecordField[] {
     const fields = this.config.fields.map(field => field.key === 'course' && row?.course && !field.options?.includes(row.course) ? { ...field, options: [row.course, ...(field.options || [])] } : field);
-    return [...fields, { key: 'message', label: 'Message / notes', type: 'textarea' }];
+    return [...fields, { key: 'address', label: 'Address', type: 'textarea' }, { key: 'message', label: 'Message / notes', type: 'textarea' }];
   }
   private saveAdmission(value: Row, row?: Row): void {
     const token = this.auth.token!;
@@ -488,7 +488,7 @@ export class ClientManagementComponent implements OnInit {
   /** Only fields present in this workspace's dialog are sent, so editing a school enquiry never clears its source or dates. */
   private admissionPayload(value: Row): EnquiryPayload {
     const text = (v: unknown): string | null => String(v ?? '').trim() || null;
-    const payload: EnquiryPayload = { studentName: String(value.name || '').trim(), parentName: text(value.parent), countryCode: '+91', phoneNumber: normalizeMobile(String(value.phone || '')), className: text(value.course), message: text(value.message) };
+    const payload: EnquiryPayload = { studentName: String(value.name || '').trim(), parentName: text(value.parent), countryCode: '+91', phoneNumber: normalizeMobile(String(value.phone || '')), className: text(value.course), address: text(value.address), message: text(value.message) };
     if ('previousSchool' in value) payload.previousSchool = text(value.previousSchool);
     if ('source' in value && ENQUIRY_SOURCE_VALUES[value.source]) payload.source = ENQUIRY_SOURCE_VALUES[value.source];
     if ('status' in value) payload.status = ENQUIRY_STATUS_VALUES[value.status] || 'new';
@@ -507,6 +507,7 @@ export class ClientManagementComponent implements OnInit {
       phone: enquiry.phoneNumber,
       course: enquiry.className || '',
       previousSchool: enquiry.previousSchool || '',
+      address: enquiry.address || '',
       source: ENQUIRY_SOURCE_LABELS[enquiry.source] || 'Website',
       date: day(enquiry.enquiryDate),
       status: ENQUIRY_STATUS_LABELS[enquiry.status] || 'New',

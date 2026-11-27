@@ -37,7 +37,8 @@
               "src/assets/scss/theme.scss",
               "src/assets/scss/app.scss",
               "src/styles.scss",
-              "node_modules/bootstrap/dist/css/bootstrap.min.css"
+              "node_modules/bootstrap/dist/css/bootstrap.min.css",
+              "src/assets/scss/material-modern.scss"
             ],
             "scripts": [
               "node_modules/apexcharts/dist/apexcharts.min.js"

@@ -20,6 +20,7 @@ export interface ApiEnquiry {
   email: string | null;
   className: string | null;
   previousSchool: string | null;
+  address: string | null;
   message: string | null;
   source: ApiEnquirySource;
   status: ApiEnquiryStatus;
@@ -35,6 +36,7 @@ export interface EnquiryPayload {
   phoneNumber?: string;
   className?: string | null;
   previousSchool?: string | null;
+  address?: string | null;
   message?: string | null;
   source?: ApiEnquirySource;
   status?: ApiEnquiryStatus;
@@ -43,7 +45,7 @@ export interface EnquiryPayload {
 }
 
 /** What a visitor fills on the public website. */
-export interface PublicEnquiryPayload { studentName: string; parentName: string; countryCode: string; phoneNumber: string; className: string; message?: string; }
+export interface PublicEnquiryPayload { studentName: string; parentName: string; countryCode: string; phoneNumber: string; className: string; address?: string; message?: string; }
 export interface PublicSite { siteSlug: string; instituteName: string; workType: 'school' | 'coaching'; }
 
 interface ApiResponse<T> { success: boolean; message: string; data: T; }
