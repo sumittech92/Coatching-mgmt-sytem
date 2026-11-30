@@ -441,7 +441,7 @@
               ><td>
                 <strong class="main-cell">{{ row.name }}</strong
                 ><small class="sub-cell">Parent: {{ row.parent }}</small
-                ><small class="sub-cell address-cell" *ngIf="row.address" [title]="row.address"><mat-icon>location_on</mat-icon>{{ row.address }}</small>
+                ><small class="sub-cell address-cell" *ngIf="row.address"><mat-icon>location_on</mat-icon><app-long-text [text]="row.address" title="Address" [lines]="1" maxWidth="240px"></app-long-text></small><app-long-text class="sub-cell enquiry-note" *ngIf="row.message" [text]="'“' + row.message + '”'" title="Enquiry message" maxWidth="280px"></app-long-text>
               </td>
               <td>{{ row.phone }}</td>
               <td>
@@ -488,7 +488,7 @@
             ><ng-container *ngIf="key === 'materials'"
               ><td>
                 <strong class="main-cell">{{ row.title }}</strong
-                ><small class="sub-cell">{{ row.description }}</small>
+                ><app-long-text class="sub-cell" *ngIf="row.description" [text]="row.description" title="Description" empty=""></app-long-text>
               </td>
               <td>
                 {{ row.course }}<small class="sub-cell">{{ row.subject }} · {{ row.batch }}</small>

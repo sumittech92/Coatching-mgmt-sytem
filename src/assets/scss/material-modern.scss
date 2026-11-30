@@ -185,7 +185,7 @@ div.mat-mdc-autocomplete-panel,
 }
 
 .mat-mdc-option,
-.mat-mdc-menu-item {
+.mat-mdc-menu-item:not(.np-item) {
   min-height: 40px !important;
   border-radius: 8px;
   margin: 1px 0;

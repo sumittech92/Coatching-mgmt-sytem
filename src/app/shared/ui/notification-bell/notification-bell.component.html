@@ -1,0 +1,27 @@
+<button mat-icon-button [ngClass]="buttonClass" aria-label="Notifications" [matMenuTriggerFor]="panel" (menuOpened)="refresh()">
+  <mat-icon [matBadge]="badge" [matBadgeHidden]="!unreadCount" matBadgeColor="warn" matBadgeSize="small">{{unreadCount ? 'notifications_active' : 'notifications_none'}}</mat-icon>
+</button>
+<mat-menu #panel="matMenu" xPosition="before" class="notification-panel">
+  <div class="np-head" (click)="$event.stopPropagation()">
+    <strong>Notifications</strong>
+    <small *ngIf="unreadCount">{{unreadCount}} new</small>
+    <button type="button" class="np-read-all" *ngIf="unreadCount" (click)="markAllRead($event)">Mark all as read</button>
+  </div>
+  <div class="np-list">
+    <button type="button" mat-menu-item class="np-item" *ngFor="let item of items; trackBy: trackById" [class.unread]="!item.read" (click)="open(item)">
+      <span class="np-icon" [attr.data-type]="item.type"><mat-icon>{{icon(item)}}</mat-icon></span>
+      <span class="np-text">
+        <strong>{{item.title}}</strong>
+        <span class="np-body" *ngIf="item.body">{{item.body}}</span>
+        <small>{{ago(item.createdAt)}}</small>
+      </span>
+      <span class="np-dot" *ngIf="!item.read" aria-label="Unread"></span>
+    </button>
+    <div class="np-empty" *ngIf="loaded && !items.length" (click)="$event.stopPropagation()">
+      <mat-icon>notifications_off</mat-icon>
+      <strong>You're all caught up</strong>
+      <small>New activity will show up here.</small>
+    </div>
+    <div class="np-empty" *ngIf="!loaded" (click)="$event.stopPropagation()"><small>Loading…</small></div>
+  </div>
+</mat-menu>

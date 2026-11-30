@@ -43,7 +43,7 @@
 .smart-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
 .smart-hero-actions .mat-mdc-stroked-button{color:#fff;border-color:#ffffff66}
 .smart-hero-actions .mat-mdc-unelevated-button{background:#fff;color:#2d4bb8}
-.smart-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.smart-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .smart-kpi{background:#fff;border:1px solid #e9edf3;border-radius:16px;padding:16px;box-shadow:0 4px 18px #23344d08;display:flex;flex-direction:column;gap:4px}
 .smart-kpi-top{display:flex;justify-content:space-between;align-items:center}
 .smart-kpi-top small{font-size:12px;color:#718096;font-weight:600}
@@ -112,3 +112,39 @@
   .smart-table td.row-actions{justify-content:flex-end}
 }
 @media(max-width:400px){.smart-kpis{grid-template-columns:1fr}}
+
+/* ---------- Dashboard polish ---------- */
+@media(max-width:1599.98px){.smart-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.smart-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.smart-kpi strong{font-size:1.45rem}
+.reason-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.reason-chip{font-size:11.5px;line-height:1.3;padding:2px 8px;border-radius:999px;background:#f1f3f7;color:#566174;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.reason-chip.risk{background:#fdecec;color:#b23a31}.reason-chip.watch{background:#fff4e0;color:#9a6200}.reason-chip.inactive{background:#eef0f4;color:#667085}
+.reason-more{font-size:11.5px;color:#7b8798;padding:2px 4px;cursor:default}
+.attention-go{min-width:142px;justify-content:center}
+.attention-copy small{white-space:normal}
+.chart-headline{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chart-headline small{width:100%;font-size:12px;color:#8995a3;font-weight:600}
+.chart-headline strong{font-size:1.35rem;color:#202b3c;line-height:1.1}
+.chart-headline span{font-size:12px;color:#8995a3}
+.revenue-bar b{font-size:11px;font-weight:600;color:#5b6879;margin-bottom:4px;white-space:nowrap}
+.growth-chart{height:190px}.revenue-bars{height:190px}
+.renewals-soon{margin-top:18px;padding-top:16px;border-top:1px solid #eef1f5}
+.renewals-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.renewals-head h3{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#2d394c;margin:0}
+.renewals-head h3 mat-icon{font-size:18px;width:18px;height:18px;color:#3d63f0}
+.renewals-head span{font-size:12px;font-weight:700;color:#2f52da;background:#eef3fe;border-radius:999px;padding:3px 10px}
+.renewal-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f3f4f7}
+.renewal-row:last-of-type{border-bottom:0}
+.renewal-date{width:44px;flex:none;border-radius:10px;background:#eef3fe;color:#2f52da;text-align:center;font-size:10px;font-weight:700;letter-spacing:.06em;padding:4px 0;line-height:1.2}
+.renewal-date b{display:block;font-size:16px;letter-spacing:0}
+.renewal-date.late{background:#fdecec;color:#b23a31}
+.renewal-copy{flex:1;min-width:0}.renewal-copy strong,.renewal-copy small{display:block}
+.renewal-copy strong{font-size:13px;color:#2d394c}.renewal-copy small{font-size:12px;color:#8995a3;margin-top:2px}
+.renewal-remind{height:34px;font-size:12px}.renewal-remind mat-icon{font-size:16px;width:16px;height:16px}
+.renewals-empty{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#16936f;margin:6px 0 0}
+.renewals-empty mat-icon{font-size:18px;width:18px;height:18px}
+.health-pill{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.health-pill.healthy{background:#e3f6ec;color:#1f7a50}.health-pill.watch{background:#fff4e0;color:#9a6200}.health-pill.risk{background:#fdecec;color:#b23a31}.health-pill.inactive{background:#eef0f4;color:#667085}
+
+.attention-col{min-width:0}

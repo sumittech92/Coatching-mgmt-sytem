@@ -12,7 +12,7 @@ export interface ApiUser {
   /** Owners: modules the Super Admin turned off. Login also sends it to teachers and students (their institute's list). */
   disabledModules?: string[];
   full_Name: string | null;
-  profileImage: string;
+  profileImage: string | null;
   email: string | null;
   countryCode: string | null;
   phoneNumber: string | null;
@@ -73,6 +73,18 @@ export class AuthApiService {
   /** Signed-in password change for any role. The session stays signed in. */
   changePassword(accessToken: string, currentPassword: string, newPassword: string, confirmPassword: string): Observable<unknown> {
     return this.post('change-password', { currentPassword, newPassword, confirmPassword }, accessToken);
+  }
+
+  /** Own profile photo (any role): JPG / PNG / WebP up to 5 MB. Saved on the account right away. */
+  uploadProfilePhoto(accessToken: string, file: File): Observable<{ profileImage: string }> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<{ success: boolean; message: string; data: { profileImage: string } }>(`${environment.apiUrl}/upload/profile-photo`, form, { headers: new HttpHeaders({ accesstoken: accessToken }) })
+      .pipe(map(response => response.data), catchError((error: HttpErrorResponse) => throwError(() => new Error(AuthApiService.messageFor(error)))));
+  }
+  removeProfilePhoto(accessToken: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiUrl}/upload/profile-photo`, { headers: new HttpHeaders({ accesstoken: accessToken }) })
+      .pipe(catchError((error: HttpErrorResponse) => throwError(() => new Error(AuthApiService.messageFor(error)))));
   }
 
   /** Super Admin only. */

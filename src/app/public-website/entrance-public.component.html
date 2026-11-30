@@ -1,0 +1,74 @@
+<section class="entrance-public" *ngIf="siteSlug && loaded">
+  <div class="ep-grid">
+    <!-- Register -->
+    <div class="ep-card">
+      <div class="ep-head"><span class="ep-icon"><mat-icon>assignment_ind</mat-icon></span><div><h2>Entrance test registration</h2><p>{{ school ? 'Register your child for the admission test.' : 'Register for our entrance / scholarship test.' }}</p></div></div>
+
+      <ng-container *ngIf="!open">
+        <div class="ep-test" *ngFor="let test of tests">
+          <div><strong>{{ test.name }}</strong><small>{{ test.className }} · {{ when(test) }}<ng-container *ngIf="test.venue"> · {{ test.venue }}</ng-container></small></div>
+          <button class="brand-button ep-btn" type="button" (click)="start(test)">Register <mat-icon>arrow_forward</mat-icon></button>
+        </div>
+        <p class="ep-empty" *ngIf="!tests.length"><mat-icon>event_busy</mat-icon>No entrance test is open for registration right now. Send an enquiry and we will call you.</p>
+      </ng-container>
+
+      <ng-container *ngIf="open && !registered">
+        <button type="button" class="ep-back" (click)="open = null"><mat-icon>arrow_back</mat-icon>All tests</button>
+        <div class="ep-chosen"><strong>{{ open.name }}</strong><small>{{ open.className }} · {{ when(open) }}</small></div>
+        <form class="ep-form" (ngSubmit)="register()" novalidate>
+          <label>Student name *</label>
+          <mat-form-field appearance="outline" class="w-100"><input matInput name="studentName" [(ngModel)]="form.studentName" maxlength="60" placeholder="e.g. Aarav Sharma" autocomplete="off"></mat-form-field>
+          <label>Parent / guardian name *</label>
+          <mat-form-field appearance="outline" class="w-100"><input matInput name="parentName" [(ngModel)]="form.parentName" maxlength="60" placeholder="e.g. Vikram Sharma" autocomplete="name"></mat-form-field>
+          <label>Mobile number *</label>
+          <mat-form-field appearance="outline" class="w-100"><input matInput name="phoneNumber" [(ngModel)]="form.phoneNumber" maxlength="10" inputmode="numeric" placeholder="9876543210" autocomplete="tel-national"></mat-form-field>
+          <label>Address (optional)</label>
+          <mat-form-field appearance="outline" class="w-100"><textarea matInput name="address" rows="2" [(ngModel)]="form.address" maxlength="250" placeholder="House no., street, area, city"></textarea></mat-form-field>
+          <p class="ep-error" *ngIf="error"><mat-icon>error_outline</mat-icon>{{ error }}</p>
+          <button class="brand-button w-100" type="submit" [disabled]="sending">{{ sending ? 'Registering…' : 'Register' }} <mat-icon>how_to_reg</mat-icon></button>
+          <small class="ep-note">Keep the roll number you get; you need it with this mobile number to see the admit card and result.</small>
+        </form>
+      </ng-container>
+
+      <div class="ep-done" *ngIf="registered">
+        <mat-icon class="ep-done-icon">check_circle</mat-icon>
+        <h3>{{ registered.alreadyRegistered ? 'Already registered' : 'Registration done' }}</h3>
+        <p>{{ registered.studentName }} · {{ registered.test.name }}</p>
+        <div class="ep-roll"><small>ROLL NUMBER</small><strong>{{ registered.rollNo }}</strong></div>
+        <p class="ep-when"><mat-icon>event</mat-icon>{{ when(registered.test) }}<ng-container *ngIf="registered.test.venue"> · {{ registered.test.venue }}</ng-container></p>
+        <div class="ep-actions">
+          <button class="brand-button" type="button" (click)="printAdmit(registered, registered.test, lookupForm.phoneNumber)"><mat-icon>print</mat-icon>Print admit card</button>
+          <button class="ep-link" type="button" (click)="open = null; registered = null">Register another child</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admit card / result -->
+    <div class="ep-card">
+      <div class="ep-head"><span class="ep-icon alt"><mat-icon>fact_check</mat-icon></span><div><h2>Admit card &amp; result</h2><p>Enter the roll number and the mobile number used at registration.</p></div></div>
+      <form class="ep-form" (ngSubmit)="lookup()" novalidate>
+        <div class="ep-two">
+          <div><label>Roll number *</label><mat-form-field appearance="outline" class="w-100"><input matInput name="rollNo" [(ngModel)]="lookupForm.rollNo" maxlength="30" placeholder="E-123456-001" autocomplete="off"></mat-form-field></div>
+          <div><label>Mobile number *</label><mat-form-field appearance="outline" class="w-100"><input matInput name="lookupPhone" [(ngModel)]="lookupForm.phoneNumber" maxlength="10" inputmode="numeric" placeholder="9876543210"></mat-form-field></div>
+        </div>
+        <p class="ep-error" *ngIf="lookupError"><mat-icon>error_outline</mat-icon>{{ lookupError }}</p>
+        <button class="brand-button w-100" type="submit" [disabled]="lookingUp">{{ lookingUp ? 'Checking…' : 'Check' }} <mat-icon>search</mat-icon></button>
+      </form>
+      <div class="ep-found" *ngIf="found">
+        <div class="ep-found-head"><div><strong>{{ found.studentName }}</strong><small>Roll no. {{ found.rollNo }} · {{ found.test.name }} · {{ found.test.className }}</small></div></div>
+        <p class="ep-error" *ngIf="found.cancelled"><mat-icon>event_busy</mat-icon>This test was cancelled. The office will contact you.</p>
+        <ng-container *ngIf="found.result as result; else noResult">
+          <div class="ep-result" [ngClass]="result.result">
+            <div><small>MARKS</small><strong>{{ result.marks }} / {{ result.maxMarks }}</strong></div>
+            <div *ngIf="result.rank"><small>RANK</small><strong>{{ result.rank }}</strong></div>
+            <div><small>RESULT</small><strong>{{ resultLabels[result.result] }}</strong></div>
+          </div>
+          <p class="ep-note" *ngIf="result.result === 'qualified'">Congratulations! Please visit the office to complete the admission.</p>
+          <p class="ep-note" *ngIf="result.remarks">Remarks: {{ result.remarks }}</p>
+        </ng-container>
+        <ng-template #noResult><p class="ep-note"><mat-icon>schedule</mat-icon>{{ found.resultsPublished ? 'Marks are not entered for this roll number yet.' : 'Results are not out yet. Check again after the test.' }}</p></ng-template>
+        <button class="ep-link" type="button" *ngIf="!found.cancelled" (click)="printAdmit(found, found.test, lookupForm.phoneNumber)"><mat-icon>print</mat-icon>Print admit card</button>
+      </div>
+    </div>
+  </div>
+</section>

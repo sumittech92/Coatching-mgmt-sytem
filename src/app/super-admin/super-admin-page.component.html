@@ -47,14 +47,14 @@
 
   <div class="row g-3 mb-3">
     <!-- Needs attention -->
-    <div class="col-xl-5">
+    <div class="col-xl-6 attention-col">
       <mat-card class="panel-card h-100"><mat-card-content>
         <div class="panel-head"><div><h2>Needs attention</h2><p>Clients to follow up, most urgent first</p></div><span class="smart-count" *ngIf="attention.length">{{ healthCounts.watch + healthCounts.risk + healthCounts.inactive }}</span></div>
         <div class="attention-item" *ngFor="let entry of attention">
           <span class="health-ring" [ngClass]="entry.row.health.level">{{ entry.row.health.score }}</span>
           <div class="attention-copy">
             <a (click)="view(entry.row.item)"><strong>{{ name(entry.row.item) }}</strong></a>
-            <small>{{ entry.row.health.reasons.slice(0, 2).join(' · ') }}</small>
+            <div class="reason-chips"><span class="reason-chip" *ngFor="let reason of entry.row.health.reasons.slice(0, 2)" [ngClass]="entry.row.health.level">{{ reason }}</span><span class="reason-more" *ngIf="entry.row.health.reasons.length > 2" [matTooltip]="entry.row.health.reasons.slice(2).join(' · ')">+{{ entry.row.health.reasons.length - 2 }}</span></div>
           </div>
           <div class="attention-actions">
             <a mat-icon-button *ngIf="callLink(entry.row.item)" [href]="callLink(entry.row.item)" matTooltip="Call owner" aria-label="Call owner"><mat-icon>call</mat-icon></a>
@@ -65,12 +65,12 @@
       </mat-card-content></mat-card>
     </div>
     <!-- Charts -->
-    <div class="col-xl-7">
+    <div class="col-xl-6">
       <mat-card class="panel-card h-100"><mat-card-content>
         <div class="panel-head"><div><h2>Growth &amp; revenue</h2><p>Last 6 months</p></div></div>
         <div class="smart-charts">
           <div>
-            <small class="chart-title">New clients</small>
+            <div class="chart-headline"><small>New clients</small><strong>+{{ growthTotal }}</strong><span>in 6 months</span></div>
             <div class="growth-chart">
               <div class="y-axis"><span *ngFor="let tick of growthTicks">{{ tick }}</span></div>
               <div class="chart-body">
@@ -81,11 +81,21 @@
             </div>
           </div>
           <div>
-            <small class="chart-title">Revenue collected · {{ rupees(s.revenue.total) }} all time</small>
+            <div class="chart-headline"><small>Revenue collected</small><strong>{{ compactRupees(revenue6) }}</strong><span>in 6 months · {{ compactRupees(s.revenue.total) }} all time</span></div>
             <div class="revenue-bars">
-              <div class="revenue-bar" *ngFor="let bar of revenueBars" [title]="bar.label + ': ' + bar.amount"><i [style.height.%]="bar.height"></i><span>{{ bar.label }}</span></div>
+              <div class="revenue-bar" *ngFor="let bar of revenueBars" [matTooltip]="bar.label + ': ' + bar.amount"><b>{{ bar.short }}</b><i [style.height.%]="bar.height"></i><span>{{ bar.label }}</span></div>
             </div>
           </div>
+        </div>
+        <!-- Money coming up -->
+        <div class="renewals-soon">
+          <div class="renewals-head"><h3><mat-icon>event</mat-icon>Renewals in the next 30 days</h3><span *ngIf="upcomingRenewals.length">{{ compactRupees(upcomingRenewalTotal) }} due</span></div>
+          <div class="renewal-row" *ngFor="let row of upcomingRenewals">
+            <span class="renewal-date" [class.late]="row.days < 0"><b>{{ row.dayNum }}</b>{{ row.month }}</span>
+            <div class="renewal-copy"><strong>{{ name(row.item) }}</strong><small>{{ row.item.subscription?.plan }} · {{ rupees(row.item.subscription?.amount || 0) }} · {{ row.days < 0 ? 'overdue by ' + (-row.days) + ' day' + (row.days === -1 ? '' : 's') : row.days === 0 ? 'today' : 'in ' + row.days + ' day' + (row.days === 1 ? '' : 's') }}</small></div>
+            <button mat-stroked-button class="renewal-remind" (click)="whatsapp(row.client)"><mat-icon>chat</mat-icon>Remind</button>
+          </div>
+          <p class="renewals-empty" *ngIf="!upcomingRenewals.length"><mat-icon>check_circle</mat-icon>No renewals due in the next 30 days.</p>
         </div>
       </mat-card-content></mat-card>
     </div>
@@ -110,7 +120,7 @@
           <tbody>
             <tr *ngFor="let row of rows | slice:0:dashLimit" class="clickable-row" (click)="view(row.item)">
               <td data-label="Institution"><b>{{ name(row.item) }}</b><small>{{ typeLabel(row.item) }} · {{ row.item.fullName || '—' }}</small></td>
-              <td data-label="Health"><div class="health-cell" [matTooltip]="row.health.reasons.join(' · ') || 'All good'"><span class="health-meter" [ngClass]="row.health.level"><i [style.width.%]="row.health.level === 'inactive' ? 100 : row.health.score"></i></span><app-status-badge [label]="healthLabel(row.health.level)" [tone]="healthTone(row.health.level)"></app-status-badge></div></td>
+              <td data-label="Health"><div class="health-cell" [matTooltip]="row.health.reasons.join(' · ') || 'All good'"><span class="health-meter" [ngClass]="row.health.level"><i [style.width.%]="row.health.level === 'inactive' ? 100 : row.health.score"></i></span><span class="health-pill" [ngClass]="row.health.level">{{ healthLabel(row.health.level) }}</span></div></td>
               <td data-label="Students">{{ row.item.students }}<small>{{ row.item.teachers }} teachers</small></td>
               <td data-label="Plan"><ng-container *ngIf="row.item.subscription as plan; else noPlan">{{ plan.plan }}<small><app-status-badge [label]="statusLabels[plan.status]" [tone]="statusTone(plan.status)"></app-status-badge> {{ day(plan.renewalDate) }}</small></ng-container><ng-template #noPlan><span class="muted">No plan</span></ng-template></td>
               <td data-label="Last seen">{{ lastSeen(row.health.lastActiveDays) }}</td>

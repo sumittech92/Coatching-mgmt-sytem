@@ -35,6 +35,14 @@ export class MockAuthService {
     try { remember = !!localStorage.getItem(SESSION_KEY); } catch { /* storage optional */ }
     this.save({ ...this.session, user: { ...this.session.user, disabledModules } }, remember);
   }
+  /** Stores a new own photo in the session so the header / sidebar avatars update at once. */
+  setProfileImage(profileImage: string | null): void {
+    if (!this.session?.user) return;
+    let remember = true;
+    try { remember = !!localStorage.getItem(SESSION_KEY); } catch { /* storage optional */ }
+    this.save({ ...this.session, user: { ...this.session.user, profileImage } }, remember);
+  }
+  get profileImage(): string | null { return this.user?.profileImage || null; }
   get displayName(): string | null { return this.user?.fullName || this.user?.full_Name || null; }
 
   get landingPath(): string {

@@ -21,7 +21,10 @@ import { BottomNavComponent } from './ui/bottom-nav/bottom-nav.component';
 import { ReceiptPreviewComponent } from './ui/receipt-preview/receipt-preview.component';
 import { AdmitCardPrintComponent } from './ui/admit-card/admit-card-print.component';
 import { MockPaperWorkspaceComponent } from './ui/mock-papers/mock-paper-workspace.component';
+import { NotificationBellComponent } from './ui/notification-bell/notification-bell.component';
 
-const components = [MockPaperWorkspaceComponent, ReceiptPreviewComponent, AdmitCardPrintComponent, HeaderComponent, SidebarComponent, BreadcrumbsComponent, StatCardComponent, StatusBadgeComponent, EmptyStateComponent, LoadingStateComponent, SearchToolbarComponent, DataTableComponent, FormFieldComponent, ConfirmationDialogComponent, ChangePasswordComponent, MultiSelectComponent, StackTableDirective, BottomNavComponent];
+import { ProfilePhotoComponent } from './ui/profile-photo/profile-photo.component';
+import { LongTextComponent, LongTextDialogComponent } from './ui/long-text/long-text.component';
+const components = [ProfilePhotoComponent, LongTextComponent, LongTextDialogComponent, MockPaperWorkspaceComponent, ReceiptPreviewComponent, AdmitCardPrintComponent, HeaderComponent, SidebarComponent, BreadcrumbsComponent, StatCardComponent, StatusBadgeComponent, EmptyStateComponent, LoadingStateComponent, SearchToolbarComponent, DataTableComponent, FormFieldComponent, ConfirmationDialogComponent, ChangePasswordComponent, MultiSelectComponent, StackTableDirective, BottomNavComponent, NotificationBellComponent];
 @NgModule({ declarations: components, imports: [CommonModule, RouterModule, MatModule, FormsModule, ReactiveFormsModule], exports: [CommonModule, RouterModule, MatModule, FormsModule, ReactiveFormsModule, ...components] })
 export class SharedModule {}

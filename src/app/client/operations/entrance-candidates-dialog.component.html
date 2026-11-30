@@ -1,5 +1,5 @@
 <h2 mat-dialog-title class="dialog-title">{{ test.name }} · {{ test.className }}</h2>
-<p class="dialog-subtitle">Max marks {{ test.maxMarks }} · {{ school ? 'Pass' : 'Qualifying' }} marks {{ test.passMarks }}. Roll numbers are given when you save; results and ranks update as you type marks.</p>
+<p class="dialog-subtitle">Max marks {{ test.maxMarks }} · {{ school ? 'Pass' : 'Qualifying' }} marks {{ test.passMarks }}. Roll numbers are given when you save; results and ranks update as you type marks. Share admit cards and results with parents on WhatsApp.</p>
 <mat-dialog-content class="dialog-content">
   <div class="stats">
     <span><b>{{ rows.length }}</b> candidates</span><span><b>{{ marked }}</b> marked</span><span class="ok"><b>{{ qualified }}</b> qualified</span>
@@ -17,17 +17,17 @@
 
   <div class="table-responsive" *ngIf="rows.length; else empty">
     <table class="table align-middle mb-0 candidate-table">
-      <thead><tr><th>ROLL NO.</th><th>STUDENT *</th><th>PARENT</th><th>MOBILE</th><th class="marks-col">MARKS</th><th>RANK</th><th>RESULT</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
+      <thead><tr><th>ROLL NO.</th><th>STUDENT *</th><th>PARENT</th><th>MOBILE</th><th class="marks-col">MARKS</th><th>RANK</th><th>RESULT</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
         <tr *ngFor="let row of rows; let i = index">
           <td><span class="roll">{{ row.rollNo || 'New' }}</span></td>
-          <td><input class="cell-input" [(ngModel)]="row.studentName" [readonly]="!!row.enquiryCode" maxlength="80" placeholder="Student name" aria-label="Student name"><small *ngIf="row.enquiryCode" class="from">From Admissions</small></td>
+          <td><input class="cell-input" [(ngModel)]="row.studentName" [readonly]="!!row.enquiryCode" maxlength="80" placeholder="Student name" aria-label="Student name"><small *ngIf="row.source === 'website'" class="from online">Registered online</small><small *ngIf="row.enquiryCode && row.source !== 'website'" class="from">From Admissions</small></td>
           <td><input class="cell-input" [(ngModel)]="row.parentName" maxlength="80" placeholder="Parent name" aria-label="Parent name"></td>
           <td><input class="cell-input" [(ngModel)]="row.phoneNumber" maxlength="10" inputmode="numeric" placeholder="9876543210" aria-label="Mobile"></td>
           <td class="marks-col"><input class="cell-input marks" type="number" min="0" [max]="test.maxMarks" [(ngModel)]="row.marks" placeholder="—" [attr.aria-label]="'Marks out of ' + test.maxMarks"></td>
           <td class="rank">{{ rank(row) ?? '—' }}</td>
           <td><span class="result" [ngClass]="result(row)">{{ resultLabels[result(row)] }}</span></td>
-          <td class="text-end"><button mat-icon-button type="button" (click)="remove(i)" [attr.aria-label]="'Remove ' + (row.studentName || 'row')"><mat-icon>delete_outline</mat-icon></button></td>
+          <td class="text-end row-actions"><button mat-icon-button type="button" class="wa" (click)="share(row)" [matTooltip]="result(row) === 'pending' ? 'Send admit card on WhatsApp' : 'Send result on WhatsApp'" aria-label="Share on WhatsApp"><mat-icon>chat</mat-icon></button><button mat-icon-button type="button" *ngIf="result(row) === 'qualified'" (click)="admit(row)" matTooltip="Add as student" aria-label="Add as student"><mat-icon>person_add_alt</mat-icon></button><button mat-icon-button type="button" (click)="remove(i)" [attr.aria-label]="'Remove ' + (row.studentName || 'row')"><mat-icon>delete_outline</mat-icon></button></td>
         </tr>
       </tbody>
     </table>

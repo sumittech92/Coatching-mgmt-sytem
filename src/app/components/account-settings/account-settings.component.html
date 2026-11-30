@@ -1,7 +1,7 @@
 <div class="page-header">
   <app-breadcrumbs [items]="['Account', 'My profile']"></app-breadcrumbs>
   <h1>My profile</h1>
-  <p>Your sign-in details and password.</p>
+  <p>Your photo, sign-in details and password.</p>
 </div>
 
 <mat-card class="form-card">
@@ -13,6 +13,7 @@
         <p>Contact your administrator to change your name, email or mobile number.</p>
       </div>
     </div>
+    <app-profile-photo class="account-photo" [name]="auth.displayName || (auth.isDemo ? 'Demo user' : '')"></app-profile-photo>
     <div class="account-grid">
       <div *ngFor="let item of details">
         <small>{{ item.label }}</small

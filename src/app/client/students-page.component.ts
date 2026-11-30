@@ -166,7 +166,13 @@ export class StudentsPageComponent implements OnInit {
     // Adding: required. Editing: optional new password (also how a sample student gets a login).
     password.setValidators(this.mode === "add" ? [AppValidators.required, AppValidators.password] : this.mode === "edit" ? [AppValidators.password] : null);
     password.updateValueAndValidity();
-    if (this.mode === "add") this.form.reset({ course: [], batch: [], monthlyFee: 0, discount: 0, status: "Active", parentLogin: false, parentPassword: "" });
+    if (this.mode === "add") {
+      // Pre-filled from another page, e.g. an entrance test's qualified candidate (?name=&parent=&phone=&class=).
+      const query = this.route.snapshot.queryParamMap;
+      const course = query.get("class");
+      this.form.reset({ course: course ? [course] : [], batch: [], monthlyFee: 0, discount: 0, status: "Active", parentLogin: false, parentPassword: "",
+        name: query.get("name") || "", father: query.get("parent") || "", parentPhone: query.get("phone") || "", phone: query.get("phone") || "" });
+    }
     if (this.selected && this.mode !== "list")
       this.form.patchValue({
         ...this.selected,

@@ -36,7 +36,7 @@ import { formatDate, formatPhone } from '../core/profile-format';
 @Component({ selector: 'app-student-portal', templateUrl: './student-portal.component.html', styleUrls: ['./student-portal.component.scss'] })
 export class StudentPortalComponent implements OnDestroy {
   section = 'dashboard'; menuOpen = false;
-  private readonly coachingStudentMenu: PortalMenu[] = [{ key: 'dashboard', label: 'My Dashboard', icon: 'space_dashboard' }, { key: 'batch', label: 'My Batch', icon: 'groups' }, { key: 'live-classes', label: 'Live Classes', icon: 'video_camera_front' }, { key: 'attendance', label: 'Attendance', icon: 'event_available' }, { key: 'assignments', label: 'Assignments', icon: 'assignment' }, { key: 'tests', label: 'Tests', icon: 'quiz' }, { key: 'results', label: 'Results', icon: 'emoji_events' }, { key: 'materials', label: 'Study Material', icon: 'folder_open' }, { key: 'library', label: 'Library', icon: 'local_library' }, { key: 'notices', label: 'Notices', icon: 'campaign' }, { key: 'fees', label: 'Fees', icon: 'payments' }, { key: 'profile', label: 'Profile', icon: 'person_outline' }];
+  private readonly coachingStudentMenu: PortalMenu[] = [{ key: 'dashboard', label: 'My Dashboard', icon: 'space_dashboard' }, { key: 'batch', label: 'My Batch', icon: 'groups' }, { key: 'subjects', label: 'My Subjects', icon: 'menu_book' }, { key: 'timetable', label: 'Timetable', icon: 'schedule' }, { key: 'live-classes', label: 'Live Classes', icon: 'video_camera_front' }, { key: 'attendance', label: 'Attendance', icon: 'event_available' }, { key: 'homework', label: 'Homework', icon: 'edit_note' }, { key: 'assignments', label: 'Assignments', icon: 'assignment' }, { key: 'tests', label: 'Tests', icon: 'quiz' }, { key: 'results', label: 'Results', icon: 'emoji_events' }, { key: 'materials', label: 'Study Material', icon: 'folder_open' }, { key: 'library', label: 'Library', icon: 'local_library' }, { key: 'notices', label: 'Notices', icon: 'campaign' }, { key: 'fees', label: 'Fees', icon: 'payments' }, { key: 'profile', label: 'Profile', icon: 'person_outline' }];
   private readonly schoolStudentMenu: PortalMenu[] = [{ key: 'dashboard', label: 'My Dashboard', icon: 'space_dashboard' }, { key: 'class', label: 'My Class', icon: 'meeting_room' }, { key: 'subjects', label: 'My Subjects', icon: 'menu_book' }, { key: 'timetable', label: 'Timetable', icon: 'schedule' }, { key: 'live-classes', label: 'Live Classes', icon: 'video_camera_front' }, { key: 'attendance', label: 'Attendance', icon: 'event_available' }, { key: 'homework', label: 'Homework', icon: 'edit_note' }, { key: 'assignments', label: 'Assignments', icon: 'assignment' }, { key: 'exams', label: 'Exams', icon: 'quiz' }, { key: 'mock-papers', label: 'Mock Papers', icon: 'description' }, { key: 'results', label: 'Results', icon: 'emoji_events' }, { key: 'materials', label: 'Study Material', icon: 'folder_open' }, { key: 'library', label: 'Library', icon: 'local_library' }, { key: 'notices', label: 'Notices', icon: 'campaign' }, { key: 'fees', label: 'Fees', icon: 'payments' }, { key: 'profile', label: 'Profile', icon: 'person_outline' }];
   /** Built once per workspace type: a getter returning new objects re-creates every routerLinkActive on each check and locks the page. */
   private readonly coachingParentMenu = StudentPortalComponent.parentMenuFor('Institute');
@@ -116,7 +116,7 @@ export class StudentPortalComponent implements OnDestroy {
   get notices() { return this.live ? this.view.notices : this.isSchool ? this.schoolNotices : this.coachingNotices; }
   get updates() { return this.live ? this.view.updates : this.isSchool ? this.schoolUpdates : this.coachingUpdates; }
   get assignments(): PortalTaskRow[] { return this.live ? this.view.assignments : this.isSchool ? this.schoolAssignments : this.coachingAssignments; }
-  get homework(): PortalTaskRow[] { return this.live ? this.view.homework : this.demoHomework; }
+  get homework(): PortalTaskRow[] { return this.live ? this.view.homework : this.isSchool ? this.demoHomework : this.demoCoachingHomework; }
   get pendingHomework(): number { return this.homework.filter(h => h.status === 'Pending' || h.status === 'Due' || h.status === 'Overdue').length; }
   get pendingAssignments(): number { return this.assignments.filter(a => a.status === 'Pending').length; }
   private readonly demoCalendar = Array.from({ length: 30 }, (_, i) => ({ day: i + 1, status: [3, 10, 17, 22].includes(i + 1) ? 'absent' : [6].includes(i + 1) ? 'leave' : [8, 19].includes(i + 1) ? 'late' : i < 28 ? 'present' : 'future' }));
@@ -347,7 +347,9 @@ export class StudentPortalComponent implements OnDestroy {
         ...(student ? [part('materials', this.portalApi.materials(token, child)), part('tasks', this.portalApi.tasks(token, child)), part('tests', this.portalApi.tests(token, child))] : [part('updates', this.portalApi.updates(token, child))]),
         // Other pages.
         part('syllabus', this.portalApi.syllabus(token, child)),
-        ...(student && school ? [part('subjects', this.portalApi.subjects(token, child)), part('timetable', this.portalApi.timetable(token, child)), part('optional', this.portalApi.optionalSubjects(token, child))] : [])
+        // Coaching: subjects come from the course; the timetable is built from the batches (classInfo).
+        ...(student ? [part('subjects', this.portalApi.subjects(token, child))] : []),
+        ...(student && school ? [part('timetable', this.portalApi.timetable(token, child)), part('optional', this.portalApi.optionalSubjects(token, child))] : [])
       ];
       return forkJoin(parts);
     })).subscribe({
@@ -425,7 +427,7 @@ export class StudentPortalComponent implements OnDestroy {
     };
   }
   get subjects() {
-    if (!this.live) return this.demoSubjects;
+    if (!this.live) return this.isSchool ? this.demoSubjects : this.demoCoachingSubjects;
     return this.portal.subjects.map(subject => {
       // Syllabus covered comes from the Syllabus page (chapters ticked for the student's section).
       const syllabus = this.portal.syllabus.find(item => item.subject.toLowerCase() === subject.name.toLowerCase());
@@ -436,23 +438,40 @@ export class StudentPortalComponent implements OnDestroy {
       };
     });
   }
-  /** School timetable: one column per time slot used in the week. */
-  private get slots(): { start: string; end: string }[] {
-    return [...new Map(this.portal.timetable.map(period => [`${period.startTime}-${period.endTime}`, { start: period.startTime, end: period.endTime }])).values()].sort((a, b) => a.start.localeCompare(b.start));
+  /**
+   * Periods shown on the Timetable page. School: the section's timetable. Coaching has no period timetable, so each of
+   * the student's batches becomes a weekly slot (its days and timing), named after the batch.
+   */
+  private get weekPeriods(): { day: string; startTime: string; endTime: string; name: string }[] {
+    if (this.isSchool) return this.portal.timetable.map(period => ({ day: period.day, startTime: period.startTime, endTime: period.endTime, name: period.subject?.name || '—' }));
+    return this.batchGroups.filter(group => group.startTime && group.endTime)
+      .flatMap(group => group.days.map(day => ({ day: String(day), startTime: group.startTime!, endTime: group.endTime!, name: group.name })));
   }
-  get periods() { return this.live ? this.slots.map((slot, index) => ({ label: `Period ${index + 1}`, time: `${BatchApiService.clock(slot.start)} – ${BatchApiService.clock(slot.end)}` })) : this.demoPeriods; }
+  /** One column per time slot used in the week. */
+  private get slots(): { start: string; end: string }[] {
+    return [...new Map(this.weekPeriods.map(period => [`${period.startTime}-${period.endTime}`, { start: period.startTime, end: period.endTime }])).values()].sort((a, b) => a.start.localeCompare(b.start));
+  }
+  get periods() {
+    if (!this.live) return this.isSchool ? this.demoPeriods : this.demoCoachingPeriods;
+    return this.slots.map((slot, index) => ({ label: `${this.isSchool ? 'Period' : 'Session'} ${index + 1}`, time: `${BatchApiService.clock(slot.start)} – ${BatchApiService.clock(slot.end)}` }));
+  }
   get timetableDays(): string[] {
-    if (!this.live) return this.demoTimetableDays;
-    return DAY_ORDER.filter(day => this.portal.timetable.some(period => period.day === day)).map(day => DAY_NAMES[day]);
+    if (!this.live) return this.isSchool ? this.demoTimetableDays : this.demoBatchSchedule.map(row => row.day);
+    return DAY_ORDER.filter(day => this.weekPeriods.some(period => period.day === day)).map(day => DAY_NAMES[day]);
   }
   get timetable(): Record<string, string[]> {
-    if (!this.live) return this.demoTimetable;
+    if (!this.live) return this.isSchool ? this.demoTimetable : Object.fromEntries(this.demoBatchSchedule.map(row => [row.day, [row.first, row.second]]));
     const grid: Record<string, string[]> = {};
-    DAY_ORDER.forEach(day => grid[DAY_NAMES[day]] = this.slots.map(slot => this.portal.timetable.find(period => period.day === day && period.startTime === slot.start && period.endTime === slot.end)?.subject?.name || '—'));
+    const periods = this.weekPeriods;
+    DAY_ORDER.forEach(day => grid[DAY_NAMES[day]] = this.slots.map(slot => periods.filter(period => period.day === day && period.startTime === slot.start && period.endTime === slot.end).map(period => period.name).join(', ') || '—'));
     return grid;
   }
-  get weeklyPeriods(): number { return this.portal.timetable.length; }
-  get todayPeriods(): number { const today = DAY_ORDER[(new Date().getDay() + 6) % 7]; return this.portal.timetable.filter(period => period.day === today).length; }
+  get weeklyPeriods(): number { return this.weekPeriods.length; }
+  get todayPeriods(): number { const today = DAY_ORDER[(new Date().getDay() + 6) % 7]; return this.weekPeriods.filter(period => period.day === today).length; }
+  /** Coaching demo: subjects and the two daily sessions. */
+  private readonly demoCoachingSubjects = [{ name: 'Physics', teacher: 'Mr. Rajesh Verma', book: 'HC Verma · NCERT', chapters: '9 of 15 chapters', progress: 60, icon: 'science' }, { name: 'Chemistry', teacher: 'Ms. Sunita Iyer', book: 'NCERT · OP Tandon', chapters: '7 of 14 chapters', progress: 50, icon: 'science' }, { name: 'Mathematics', teacher: 'Mr. Anil Kapoor', book: 'RD Sharma · Cengage', chapters: '8 of 16 chapters', progress: 50, icon: 'calculate' }];
+  private readonly demoCoachingPeriods = [{ label: 'Session 1', time: '7:00 – 8:15 am' }, { label: 'Session 2', time: '8:15 – 9:30 am' }];
+  private readonly demoCoachingHomework: PortalTaskRow[] = [{ subject: 'Physics', title: 'DPP 21 · Rotational motion (Q1–Q15)', given: '26 Sep 2026', due: '28 Sep 2026', status: 'Pending' }, { subject: 'Mathematics', title: 'Integration · Exercise 7.4 (odd questions)', given: '25 Sep 2026', due: '27 Sep 2026', status: 'Pending' }, { subject: 'Chemistry', title: 'Revise chemical bonding notes for the weekly test', given: '24 Sep 2026', due: '26 Sep 2026', status: 'Submitted' }];
 
   /** Coaching tests: upcoming papers and published results. */
   get upcomingTests() {
@@ -535,7 +554,9 @@ export class StudentPortalComponent implements OnDestroy {
   }
   /** Notices not opened yet on this device (all sample notices count in demo mode). */
   /** Sidebar and top-bar photo: the student's uploaded photo; parents and demo keep the stock avatars. */
-  get avatar(): string { return this.isParent ? 'assets/images/people/parent.jpg' : this.me?.student.profileImage || 'assets/images/people/student.jpg'; }
+  get avatar(): string { return this.auth.profileImage || (this.isParent ? 'assets/images/people/parent.jpg' : this.me?.student.profileImage || 'assets/images/people/student.jpg'); }
+  /** A student's new photo also shows on their profile record here (parents only change their own). */
+  onOwnPhoto(url: string | null): void { if (!this.isParent && this.me?.student) this.me.student.profileImage = url; }
   /** Syllabus covered per subject (coaching My Batch, parent Academic progress). */
   get syllabusRows(): PortalSyllabus[] { return this.live ? this.portal.syllabus : []; }
   syllabusTone(status: string): 'success' | 'danger' | 'neutral' | 'info' { return status === 'On track' ? 'success' : status === 'Behind' ? 'danger' : status === 'No targets' ? 'info' : 'neutral'; }
@@ -551,7 +572,10 @@ export class StudentPortalComponent implements OnDestroy {
     this.refreshNoticeDot();
   }
   /** Phone tab bar: the Notification dot shows only when something is unread. */
-  private refreshNoticeDot(): void { const item = this.bottomNav.find(entry => entry.route === '/student/notices'); if (item) item.dot = this.noticeCount > 0; }
+  /** Signed-in students / parents: unread in-app notifications (from the top bar bell); drives the phone tab bar dot. */
+  unreadNotifications = 0;
+  onUnreadNotifications(count: number): void { this.unreadNotifications = count; this.refreshNoticeDot(); }
+  private refreshNoticeDot(): void { const item = this.bottomNav.find(entry => entry.route === '/student/notices'); if (item) item.dot = this.live ? this.unreadNotifications > 0 : this.noticeCount > 0; }
   /** Where to pay: the institute's UPI / bank details (demo shows sample details). */
   get paymentDetails(): PaymentDetails | null {
     if (!this.live) return { upiId: `fees@${this.isSchool ? 'greenfieldschool' : 'nsacademy'}`, accountName: null, accountNumber: '50200012345678', ifsc: 'HDFC0001234', bankName: null, note: null };

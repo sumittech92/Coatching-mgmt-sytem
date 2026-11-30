@@ -1,0 +1,12 @@
+.profile-photo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.photo{position:relative;flex:none;padding:0;border:3px solid #fff;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#e8efff,#f1e9ff);box-shadow:0 6px 18px -6px #2f52da55;cursor:pointer}
+.photo:disabled{cursor:default}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.initials{display:grid;place-items:center;width:100%;height:100%;font-weight:700;color:#2f52da}
+.photo-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0f1b4d80;color:#fff;opacity:0;transition:opacity .18s ease}
+.photo:not(:disabled):hover .photo-overlay,.photo:focus-visible .photo-overlay{opacity:1}
+.photo:focus-visible{outline:2px solid #3d63f0;outline-offset:2px}
+.photo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.photo-actions small{width:100%;font-size:12px;color:#8a96a6}
+.photo-actions .mat-icon{font-size:18px;width:18px;height:18px;margin-right:4px}
+.remove{color:#c0392b}

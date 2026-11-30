@@ -37,7 +37,7 @@
           <tr *ngFor="let row of filtered; trackBy: trackById">
             <td *ngFor="let column of config.columns; let first = first" [class.main-cell]="first">
               <app-status-badge *ngIf="column.badge; else plain" [label]="row[column.key]" [tone]="tone(row[column.key])"></app-status-badge>
-              <ng-template #plain>{{ row[column.key] ?? '—' }}</ng-template>
+              <ng-template #plain><app-long-text [text]="row[column.key]" [title]="column.label"></app-long-text></ng-template>
             </td>
             <td class="actions-col">
               <button mat-stroked-button class="row-link" *ngIf="config.rowLink" (click)="go(config.rowLink.route)"><mat-icon>{{ config.rowLink.icon }}</mat-icon>{{ config.rowLink.label }}</button>

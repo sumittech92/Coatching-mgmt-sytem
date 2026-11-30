@@ -1,0 +1,17 @@
+<div class="profile-photo">
+  <button type="button" class="photo" [style.width.px]="size" [style.height.px]="size" (click)="pick(picker)" [disabled]="!canEdit || busy"
+    [attr.aria-label]="canEdit ? 'Change profile photo' : 'Profile photo'">
+    <img *ngIf="photo; else initialsTpl" [src]="photo" alt="" />
+    <ng-template #initialsTpl><span class="initials" [style.font-size.px]="size * 0.34">{{ initials }}</span></ng-template>
+    <span class="photo-overlay" *ngIf="canEdit"><mat-icon>{{ busy ? 'hourglass_top' : 'photo_camera' }}</mat-icon></span>
+  </button>
+  <div class="photo-actions">
+    <ng-container *ngIf="canEdit; else demoNote">
+      <button mat-stroked-button type="button" (click)="pick(picker)" [disabled]="busy"><mat-icon>upload</mat-icon>{{ photo ? 'Change photo' : 'Upload photo' }}</button>
+      <button mat-button type="button" class="remove" *ngIf="auth.profileImage" (click)="remove()" [disabled]="busy"><mat-icon>delete_outline</mat-icon>Remove</button>
+      <small>JPG, PNG or WebP · up to 5 MB</small>
+    </ng-container>
+    <ng-template #demoNote><small>Sign in with a real account to change your photo.</small></ng-template>
+  </div>
+  <input #picker type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFile($event)" />
+</div>

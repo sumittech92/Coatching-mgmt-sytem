@@ -246,11 +246,29 @@ export class SuperAdminPageComponent implements OnInit {
     return parts.length ? `${parts.join(' · ')}.` : 'Every client is healthy and up to date. Nice work!';
   }
   /** Revenue bars (height % of the best month). */
-  get revenueBars(): { label: string; amount: string; height: number }[] {
+  get revenueBars(): { label: string; amount: string; short: string; height: number }[] {
     const months = this.summary?.revenue.byMonth || [];
     const max = Math.max(1, ...months.map(item => item.amount));
-    return months.map(item => ({ label: this.monthName(item.month), amount: this.rupees(item.amount), height: Math.max(3, Math.round(item.amount / max * 100)) }));
+    return months.map(item => ({ label: this.monthName(item.month), amount: this.rupees(item.amount), short: item.amount ? this.compactRupees(item.amount) : '', height: Math.max(3, Math.round(item.amount / max * 100)) }));
   }
+  get growthTotal(): number { return (this.summary?.growth || []).reduce((sum, item) => sum + item.count, 0); }
+  get revenue6(): number { return (this.summary?.revenue.byMonth || []).reduce((sum, item) => sum + item.amount, 0); }
+  /** ₹38.5k / ₹4.1L style for charts and headlines. */
+  compactRupees(value: number): string {
+    const amount = Math.abs(value || 0);
+    const text = amount >= 1e7 ? `${+(amount / 1e7).toFixed(1)}Cr` : amount >= 1e5 ? `${+(amount / 1e5).toFixed(1)}L` : amount >= 1e3 ? `${+(amount / 1e3).toFixed(1)}k` : String(amount);
+    return `₹${text}`;
+  }
+  /** Active plans renewing (or already overdue) within 30 days, soonest first. */
+  get upcomingRenewals(): { client: ClientRow; item: ApiWorkspace; days: number; dayNum: string; month: string }[] {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return this.clients.filter(row => row.item.subscription && !row.item.subscription.cancelled && !row.item.isSuspended)
+      .map(row => { const due = new Date(row.item.subscription!.renewalDate); due.setHours(0, 0, 0, 0); return { row, due, days: Math.round((due.getTime() - today.getTime()) / 86400000) }; })
+      .filter(entry => entry.days <= 30 && entry.days >= -30)
+      .sort((a, b) => a.days - b.days).slice(0, 5)
+      .map(entry => ({ client: entry.row, item: entry.row.item, days: entry.days, dayNum: String(entry.due.getDate()).padStart(2, '0'), month: entry.due.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase() }));
+  }
+  get upcomingRenewalTotal(): number { return this.upcomingRenewals.reduce((sum, row) => sum + (row.item.subscription?.amount || 0), 0); }
 
   // ---------------------------------------------------------------- Workspaces list
 

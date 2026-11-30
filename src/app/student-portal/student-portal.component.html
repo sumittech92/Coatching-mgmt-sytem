@@ -21,7 +21,7 @@
                 (click)="menuOpen=!menuOpen"><mat-icon>menu</mat-icon></button>
             <div><small>{{isParent ? 'FAMILY PORTAL' : isSchool ? 'SCHOOL PORTAL' : 'STUDENT
                     PORTAL'}}</small><strong>{{sectionLabel}}</strong></div>
-            <div class="portal-top-actions"><button mat-icon-button aria-label="Notifications" (click)="showNotifications()"><mat-icon [matBadge]="noticeCount" [matBadgeHidden]="!noticeCount"
+            <div class="portal-top-actions"><app-notification-bell *ngIf="live" (unreadChange)="onUnreadNotifications($event)"></app-notification-bell><button *ngIf="!live" mat-icon-button aria-label="Notifications" (click)="showNotifications()"><mat-icon [matBadge]="noticeCount" [matBadgeHidden]="!noticeCount"
                         matBadgeColor="warn" matBadgeSize="small">notifications_none</mat-icon></button><button
                     class="top-profile" [matMenuTriggerFor]="profileMenu" aria-label="Account menu"><img
                         [src]="avatar"
@@ -145,15 +145,15 @@
                     <p>{{isParent ? "Review your child’s admission and contact details." : "Your student information
                         and family contacts."}}</p>
                 </div>
-                <div class="profile-layout"><mat-card class="profile-card"><mat-card-content><img class="profile-photo"
-                                [src]="me?.student?.profileImage || 'assets/images/people/student.jpg'" alt="{{profile.name}}">
+                <div class="profile-layout"><mat-card class="profile-card"><mat-card-content><img class="profile-photo" *ngIf="isParent || !live"
+                                [src]="me?.student?.profileImage || 'assets/images/people/student.jpg'" alt="{{profile.name}}"><app-profile-photo *ngIf="!isParent && live" class="own-photo" [name]="profile.name" [fallback]="me?.student?.profileImage || null" [size]="96" (changed)="onOwnPhoto($event)"></app-profile-photo>
                             <h2>{{profile.name}}</h2>
                             <p>Admission no. · {{profile.studentId}}</p><app-status-badge [label]="auth.user?.isBlocked ? 'Blocked' : 'Active student'"
                                 [tone]="auth.user?.isBlocked ? 'danger' : 'success'"></app-status-badge>
                             <div class="profile-course">
                                 <mat-icon>school</mat-icon><span><strong>{{profile.placement}}</strong><small>{{profile.group}}</small></span>
                             </div>
-                        </mat-card-content></mat-card><mat-card class="profile-info"><mat-card-content>
+                        <div class="parent-photo" *ngIf="isParent && live"><small>Your photo</small><app-profile-photo [size]="56" (changed)="onOwnPhoto($event)"></app-profile-photo></div></mat-card-content></mat-card><mat-card class="profile-info"><mat-card-content>
                             <h2>Personal information</h2>
                             <div class="info-grid">
                                 <div *ngFor="let item of profile.details" [class.wide]="item.wide"><small>{{item.label}}</small><strong>{{item.value}}</strong></div>
@@ -315,7 +315,7 @@
                                     <td>₹{{item.amount | number}}</td>
                                     <td>{{item.mode}}</td>
                                     <td>{{item.reference || '—'}}<small class="cell-note" *ngIf="item.proof">{{item.proof}}</small></td>
-                                    <td><app-status-badge [label]="item.status" [tone]="submissionTone(item.status)"></app-status-badge><small class="cell-note" *ngIf="item.reviewNote">{{item.reviewNote}}</small></td>
+                                    <td><app-status-badge [label]="item.status" [tone]="submissionTone(item.status)"></app-status-badge><app-long-text class="cell-note" *ngIf="item.reviewNote" [text]="item.reviewNote" title="Office note" maxWidth="240px"></app-long-text></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -607,9 +607,9 @@
                 </div>
             </section>
             <section *ngSwitchCase="'subjects'">
-                <div class="page-title"><span>MY SCHOOL</span>
+                <div class="page-title"><span>{{isSchool ? 'MY SCHOOL' : 'MY LEARNING'}}</span>
                     <h1>My Subjects</h1>
-                    <p>{{live ? 'Your subjects and subject teachers in ' + schoolClass.name + ' · ' + schoolClass.section + '.' : 'Subject teachers and syllabus covered so far in ' + schoolClass.name + '.'}}</p>
+                    <p>{{!isSchool ? 'Subjects of ' + batchNames + ' and who teaches them.' : live ? 'Your subjects and subject teachers in ' + schoolClass.name + ' · ' + schoolClass.section + '.' : 'Subject teachers and syllabus covered so far in ' + schoolClass.name + '.'}}</p>
                 </div>
                 <div class="portal-material-grid"><mat-card *ngFor="let sub of subjects"><mat-card-content><span
                                 class="material-type large"><mat-icon>{{sub.icon}}</mat-icon></span><app-status-badge *ngIf="!live || $any(sub).hasSyllabus"
@@ -621,18 +621,18 @@
                                 mat-stroked-button color="primary" (click)="contactOffice()"><mat-icon>support_agent</mat-icon>
                                 Contact office</button>
                         </mat-card-content></mat-card></div>
-                <app-empty-state *ngIf="!subjects.length" icon="menu_book" title="No subjects yet" description="Subjects appear here once the school adds them."></app-empty-state>
+                <app-empty-state *ngIf="!subjects.length" icon="menu_book" title="No subjects yet" [description]="isSchool ? 'Subjects appear here once the school adds them.' : 'Subjects appear here once your course has them.'"></app-empty-state>
             </section>
             <section *ngSwitchCase="'timetable'">
-                <div class="page-title"><span>MY SCHOOL</span>
+                <div class="page-title"><span>{{isSchool ? 'MY SCHOOL' : 'MY LEARNING'}}</span>
                     <h1>Timetable</h1>
-                    <p>Weekly timetable · {{schoolClass.name}} {{schoolClass.section}}<ng-container *ngIf="schoolClass.room !== '—'"> · {{schoolClass.room}}</ng-container></p>
+                    <p *ngIf="isSchool">Weekly timetable · {{schoolClass.name}} {{schoolClass.section}}<ng-container *ngIf="schoolClass.room !== '—'"> · {{schoolClass.room}}</ng-container></p><p *ngIf="!isSchool">Weekly schedule of your batches · {{batchNames}}</p>
                 </div>
                 <div class="portal-panel portal-table" *ngIf="timetableDays.length; else noTimetable">
                     <div class="panel-heading">
                         <div>
                             <h2>{{live ? timetableDays[0] + (timetableDays.length > 1 ? ' – ' + timetableDays[timetableDays.length - 1] : '') : 'Monday – Saturday'}}</h2>
-                            <p>{{live ? weeklyPeriods + ' period' + (weeklyPeriods === 1 ? '' : 's') + ' a week' : 'Saturday is a half day · club activities after Period 5'}}</p>
+                            <p>{{live ? weeklyPeriods + (isSchool ? ' period' : ' session') + (weeklyPeriods === 1 ? '' : 's') + ' a week' : isSchool ? 'Saturday is a half day · club activities after Period 5' : 'Two sessions a day with a short break'}}</p>
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -652,12 +652,12 @@
                         </table>
                     </div>
                 </div>
-                <ng-template #noTimetable><app-empty-state icon="schedule" title="No timetable yet" description="Your timetable appears here once the school sets it up."></app-empty-state></ng-template>
+                <ng-template #noTimetable><app-empty-state icon="schedule" title="No timetable yet" [description]="isSchool ? 'Your timetable appears here once the school sets it up.' : 'Your schedule appears here once you are added to a batch with set days and timing.'"></app-empty-state></ng-template>
             </section>
             <section *ngSwitchCase="'homework'">
-                <div class="page-title"><span>MY SCHOOL</span>
+                <div class="page-title"><span>{{isSchool ? 'MY SCHOOL' : 'MY LEARNING'}}</span>
                     <h1>Homework</h1>
-                    <p>{{pendingHomework}} pending · daily homework from your subject teachers.</p>
+                    <p>{{pendingHomework}} pending · {{isSchool ? 'daily homework from your subject teachers.' : 'practice work (DPPs, exercises) from your teachers.'}}</p>
                 </div>
                 <div class="portal-panel portal-table">
                     <div class="table-responsive">
@@ -708,7 +708,7 @@
                             </thead>
                             <tbody>
                                 <tr *ngFor="let item of assignments">
-                                    <td><strong>{{item.title}}</strong><small class="cell-note" *ngIf="item.attachment">Teacher’s file: <a href="" (click)="$event.preventDefault(); download(item.attachment.url)">{{item.attachment.name}}</a></small><small class="cell-note" *ngIf="item.file">My file: {{item.file}}</small><small class="cell-note" *ngIf="item.remark">Teacher: {{item.remark}}</small></td>
+                                    <td><strong>{{item.title}}</strong><small class="cell-note" *ngIf="item.attachment">Teacher’s file: <a href="" (click)="$event.preventDefault(); download(item.attachment.url)">{{item.attachment.name}}</a></small><small class="cell-note" *ngIf="item.file">My file: {{item.file}}</small><app-long-text class="cell-note" *ngIf="item.remark" [text]="'Teacher: ' + item.remark" title="Teacher’s remark" maxWidth="260px"></app-long-text></td>
                                     <td>{{item.subject}}</td>
                                     <td>{{item.given}}</td>
                                     <td>{{item.due}}</td>
@@ -834,7 +834,7 @@
                                     <td><strong>{{row.date}}</strong></td>
                                     <td>{{row.subject}}</td>
                                     <td>{{row.time}}</td>
-                                    <td *ngIf="!live">{{row.syllabus}}</td>
+                                    <td *ngIf="!live"><app-long-text [text]="row.syllabus" title="Syllabus" maxWidth="360px"></app-long-text></td>
                                 </tr>
                             </tbody>
                         </table>
