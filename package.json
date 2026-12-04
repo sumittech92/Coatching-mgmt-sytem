@@ -24,6 +24,7 @@
     "apexcharts": "^3.45.1",
     "bootstrap": "^5.3.8",
     "chart.js": "^4.4.1",
+    "firebase": "^13.4.0",
     "luxon": "^3.7.2",
     "ng-apexcharts": "1.10.0",
     "ng-otp-input": "^1.9.3",

@@ -7,6 +7,12 @@
     <small *ngIf="unreadCount">{{unreadCount}} new</small>
     <button type="button" class="np-read-all" *ngIf="unreadCount" (click)="markAllRead($event)">Mark all as read</button>
   </div>
+  <div class="np-push" *ngIf="pushState === 'default' || pushState === 'denied'" (click)="$event.stopPropagation()">
+    <mat-icon>notifications_active</mat-icon>
+    <span *ngIf="pushState === 'default'">Get alerts even when this tab is closed.</span>
+    <span *ngIf="pushState === 'denied'">Browser notifications are blocked for this site.</span>
+    <button type="button" class="np-read-all" *ngIf="pushState === 'default'" [disabled]="enablingPush" (click)="enablePush($event)">Turn on</button>
+  </div>
   <div class="np-list">
     <button type="button" mat-menu-item class="np-item" *ngFor="let item of items; trackBy: trackById" [class.unread]="!item.read" (click)="open(item)">
       <span class="np-icon" [attr.data-type]="item.type"><mat-icon>{{icon(item)}}</mat-icon></span>

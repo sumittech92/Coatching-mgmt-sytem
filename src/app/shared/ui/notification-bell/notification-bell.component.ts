@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { MockAuthService } from '../../../core/mock-auth.service';
 import { ToastService } from '../../../core/toast.service';
 import { ApiNotification, NOTIFICATION_ICONS, NotificationApiService } from '../../../core/notification-api.service';
+import { PushNotificationService, PushState } from '../../../core/push-notification.service';
 
 const POLL_MS = 60_000;
 
@@ -11,6 +12,7 @@ const POLL_MS = 60_000;
  * Bell with the signed-in user's real notifications (header and student / parent portal).
  * Refreshes every minute while the tab is visible, and right away when the tab comes back or the menu opens.
  * Only for sessions with a token; demo sessions keep their sample menu.
+ * With Firebase configured it also offers browser push, and refreshes at once when a push arrives.
  */
 @Component({
   selector: 'app-notification-bell',
@@ -29,20 +31,45 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
   loaded = false;
   private timer: ReturnType<typeof setInterval> | null = null;
   private request?: Subscription;
+  private pushSub?: Subscription;
+  pushState: PushState = 'off';
+  enablingPush = false;
   private readonly onVisible = () => { if (document.visibilityState === 'visible') this.refresh(); };
 
-  constructor(private api: NotificationApiService, private auth: MockAuthService, private router: Router, private toast: ToastService) {}
+  constructor(private api: NotificationApiService, private auth: MockAuthService, private router: Router, private toast: ToastService, private push: PushNotificationService) {}
 
   ngOnInit(): void {
     this.refresh();
     this.timer = setInterval(() => { if (document.visibilityState === 'visible') this.refresh(); }, POLL_MS);
     document.addEventListener('visibilitychange', this.onVisible);
+    this.pushState = this.push.state;
+    const token = this.auth.token;
+    if (token) void this.push.resume(token);
+    this.pushSub = this.push.received$.subscribe(message => { this.toast.info(message.title); this.refresh(); });
+  }
+
+  /** "Turn on" in the menu: asks the browser for permission (needs this click). */
+  async enablePush(event: Event): Promise<void> {
+    event.stopPropagation();
+    const token = this.auth.token;
+    if (!token || this.enablingPush) return;
+    this.enablingPush = true;
+    try {
+      this.pushState = await this.push.enable(token);
+      if (this.pushState === 'granted') this.toast.success('Push notifications are on for this browser.');
+      else if (this.pushState === 'denied') this.toast.warning('Notifications are blocked. Allow them in the browser\'s site settings.');
+    } catch {
+      this.toast.error('Could not turn on push notifications. Please try again.');
+    } finally {
+      this.enablingPush = false;
+    }
   }
 
   ngOnDestroy(): void {
     if (this.timer) clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
     this.request?.unsubscribe();
+    this.pushSub?.unsubscribe();
   }
 
   get badge(): string { return this.unreadCount > 99 ? '99+' : String(this.unreadCount); }

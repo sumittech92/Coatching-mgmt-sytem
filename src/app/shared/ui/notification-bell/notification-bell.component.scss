@@ -18,6 +18,12 @@
     color: var(--mm-brand, #3d63f0); font: inherit; font-size: 12px; font-weight: 600;
     &:hover { background: var(--mm-brand-softer, #f5f8ff); }
   }
+  .np-push {
+    display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 12px;
+    color: var(--mm-ink, #1f2a44); background: var(--mm-brand-softer, #f5f8ff); border-bottom: 1px solid var(--mm-border, #dfe4ec);
+    mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--mm-brand, #3d63f0); flex: none; }
+    .np-read-all { flex: none; }
+  }
   .np-list { max-height: min(440px, 70vh); overflow-y: auto; }
 
   .np-item.mat-mdc-menu-item {
