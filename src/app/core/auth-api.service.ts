@@ -38,6 +38,9 @@ export interface RegisterPayload { fullName: string; email: string; password: st
 /** Owner account created by a Super Admin. The backend always saves the role as "admin". */
 export interface CreateAdminPayload { fullName: string; email: string; password: string; countryCode: string; phoneNumber: string; workType?: 'coaching' | 'school'; instituteName?: string; }
 // Mobile sign-in: the UI no longer shows a country code, so callers send the default (+91).
+/** An account that uses the mobile number being reset (several only when the number is shared, e.g. parent and student). */
+export interface ResetAccount { id: string; fullName: string | null; role: ApiRole | null; }
+
 export type LoginPayload = { password: string } & ({ email: string } | { countryCode: string; phoneNumber: string });
 
 /** Thin client for crm-backend /auth routes. Errors are rethrown as plain Error with the API's message. */
@@ -56,18 +59,19 @@ export class AuthApiService {
     return this.post('login', payload);
   }
 
-  /** Returns a short-lived reset token that verify-otp needs. */
-  forgotPassword(phoneNumber: string): Observable<{ accessToken: string }> {
+  /** Sends the OTP by SMS and returns a short-lived reset token that verify-otp needs. `testMode`: no SMS, the code is 1234. */
+  forgotPassword(phoneNumber: string): Observable<{ accessToken: string; testMode?: boolean }> {
     return this.post('forgot-password', { phoneNumber });
   }
 
-  /** Exchanges the reset token + OTP for a verified token that reset-password needs. */
-  verifyOtp(resetToken: string, otp: string): Observable<{ accessToken: string }> {
+  /** Exchanges the reset token + OTP for a verified token that reset-password needs, plus the accounts on the number. */
+  verifyOtp(resetToken: string, otp: string): Observable<{ accessToken: string; accounts?: ResetAccount[] }> {
     return this.post('verify-otp', { otp }, resetToken);
   }
 
-  resetPassword(verifiedToken: string, newPassword: string, confirmPassword: string): Observable<unknown> {
-    return this.post('reset-password', { newPassword, confirmPassword }, verifiedToken);
+  /** `userId` picks the account when the mobile number has more than one. */
+  resetPassword(verifiedToken: string, newPassword: string, confirmPassword: string, userId?: string | null): Observable<unknown> {
+    return this.post('reset-password', { newPassword, confirmPassword, ...(userId ? { userId } : {}) }, verifiedToken);
   }
 
   /** Signed-in password change for any role. The session stays signed in. */
@@ -146,7 +150,8 @@ export class AuthApiService {
 
   static messageFor(error: HttpErrorResponse): string {
     if (error.status === 0) return 'Cannot reach the server. Check that the backend is running and try again.';
-    if (error.status === 404) return 'This action is not available on the server yet.';
+    // A 404 with the server's own message (e.g. "Phone number not found") shows it; a missing route doesn't have one.
+    if (error.status === 404 && !error.error?.message) return 'This action is not available on the server yet.';
     return error.error?.message || 'Something went wrong. Please try again.';
   }
 }

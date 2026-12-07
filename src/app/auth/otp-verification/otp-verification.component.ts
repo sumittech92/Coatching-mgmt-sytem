@@ -5,7 +5,7 @@ import { PasswordResetState } from '../password-reset-state';
 import { ToastService } from '../../core/toast.service';
 import { AuthApiService } from '../../core/auth-api.service';
 
-// The backend issues a fixed 4-digit code until SMS sending is connected.
+// Twilio Verify sends a 4-digit code (set "Code length" to 4 on the Verify service). Test mode without Twilio: 1234.
 const OTP_LENGTH = 4;
 const RESEND_SECONDS = 30;
 
@@ -15,6 +15,8 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   readonly otpLength = OTP_LENGTH;
   readonly config = { length: OTP_LENGTH, allowNumbersOnly: true, inputClass: 'otp-box' };
   phone = '';
+  /** No SMS is sent (Twilio not set up on the backend); the code is 1234. */
+  testMode = false;
   otp = '';
   invalid = false;
   /** Message shown under the boxes after the server rejects the code. */
@@ -31,6 +33,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     // Without a reset token from step 1 there is nothing to verify.
     if (!state?.resetToken) { this.router.navigateByUrl('/forgot-password'); return; }
     this.phone = state.phone;
+    this.testMode = !!state.testMode;
     this.startTimer();
   }
 
@@ -49,9 +52,9 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     if (this.loading) return;
     this.loading = true;
     this.api.verifyOtp(state.resetToken, this.otp).subscribe({
-      next: ({ accessToken }) => {
+      next: ({ accessToken, accounts }) => {
         this.loading = false;
-        this.resetState.set({ ...state, verifiedToken: accessToken });
+        this.resetState.set({ ...state, verifiedToken: accessToken, accounts: accounts ?? [] });
         this.toast.success('OTP verified. Set your new password.');
         this.router.navigateByUrl('/reset-password');
       },
@@ -77,9 +80,10 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     this.serverError = '';
     this.resending = true;
     this.api.forgotPassword(state.phoneNumber).subscribe({
-      next: ({ accessToken }) => {
+      next: ({ accessToken, testMode }) => {
         this.resending = false;
-        this.resetState.set({ ...state, resetToken: accessToken, verifiedToken: undefined });
+        this.testMode = !!testMode;
+        this.resetState.set({ ...state, resetToken: accessToken, verifiedToken: undefined, accounts: undefined, testMode: !!testMode });
         this.startTimer();
         this.toast.success('A new OTP has been sent.');
       },

@@ -20,7 +20,7 @@
     <div class="welcome-tag">STEP 2 OF 3</div>
     <h2>OTP verification</h2>
     <p class="auth-subtitle">Enter the {{otpLength}}-digit code sent to <strong>{{phone}}</strong>.</p>
-    <div class="demo-hint"><mat-icon>info</mat-icon>SMS sending is not connected yet. Use OTP <strong>1234</strong></div>
+    <div class="demo-hint" *ngIf="testMode"><mat-icon>info</mat-icon>Test mode: SMS is not set up on the server. Use OTP <strong>1234</strong></div>
 
     <form (ngSubmit)="verify()" novalidate>
       <div class="otp-wrap" [class.invalid]="invalid">

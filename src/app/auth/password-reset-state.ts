@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 
-interface ResetState { phone: string; phoneNumber: string; resetToken?: string; verifiedToken?: string; }
+import { ResetAccount } from '../core/auth-api.service';
+
+/** `testMode`: the backend sent no SMS (Twilio not set up) and the code is 1234. `accounts`: set after the OTP, to pick from when there are several. */
+interface ResetState { phone: string; phoneNumber: string; resetToken?: string; verifiedToken?: string; testMode?: boolean; accounts?: ResetAccount[]; }
 const KEY = 'password-reset';
 
 /** Carries the backend's short-lived reset tokens across forgot-password → OTP → reset-password, surviving a refresh. */

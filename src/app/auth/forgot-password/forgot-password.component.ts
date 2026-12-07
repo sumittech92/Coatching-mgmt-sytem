@@ -27,13 +27,13 @@ export class ForgotPasswordComponent {
     this.errorMessage = '';
     if (this.form.invalid) { this.form.markAllAsTouched(); this.toast.invalidForm(); return; }
     if (this.loading) return;
-    // The backend looks the account up by phone number only.
+    // The backend finds the account by mobile number and uses the account's own country code for the SMS.
     const phoneNumber = normalizeMobile(this.form.controls.phoneNumber.value);
     this.loading = true;
     this.api.forgotPassword(phoneNumber).subscribe({
-      next: ({ accessToken }) => {
+      next: ({ accessToken, testMode }) => {
         this.loading = false;
-        this.resetState.set({ phone: phoneNumber, phoneNumber, resetToken: accessToken });
+        this.resetState.set({ phone: phoneNumber, phoneNumber, resetToken: accessToken, testMode: !!testMode });
         this.toast.success(`OTP sent to ${phoneNumber}.`);
         this.router.navigateByUrl('/otp-verification');
       },
