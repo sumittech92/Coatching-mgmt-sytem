@@ -7,7 +7,7 @@
       <p>We've sent a one-time code to your mobile. It keeps your account safe.</p>
       <ol class="recovery-steps">
         <li class="done"><span><mat-icon>check</mat-icon></span><div>Enter mobile number<small>Code sent</small></div></li>
-        <li class="current"><span>2</span><div>Verify OTP<small>Enter the 4-digit code</small></div></li>
+        <li class="current"><span>2</span><div>Verify OTP<small>Enter the 6-digit code</small></div></li>
         <li><span>3</span><div>Set new password<small>Then sign in again</small></div></li>
       </ol>
     </div>
@@ -19,8 +19,8 @@
     <div class="recovery-icon"><mat-icon>sms</mat-icon></div>
     <div class="welcome-tag">STEP 2 OF 3</div>
     <h2>OTP verification</h2>
-    <p class="auth-subtitle">Enter the {{otpLength}}-digit code sent to <strong>{{phone}}</strong>.</p>
-    <div class="demo-hint" *ngIf="testMode"><mat-icon>info</mat-icon>Test mode: SMS is not set up on the server. Use OTP <strong>1234</strong></div>
+    <p class="auth-subtitle">Enter the {{otpLength}}-digit code sent by SMS to <strong>{{sentTo}}</strong>.</p>
+    <div class="demo-hint" *ngIf="testMode"><mat-icon>info</mat-icon>Test mode: SMS is not set up on the server. Use OTP <strong>123456</strong></div>
 
     <form (ngSubmit)="verify()" novalidate>
       <div class="otp-wrap" [class.invalid]="invalid">

@@ -799,7 +799,7 @@ app-sign-in,app-student-signup,app-teacher-signup,app-forgot-password,app-otp-ve
   .back-link mat-icon{font-size:16px;width:16px;height:16px;transition:transform .2s}
   .back-link:hover mat-icon{transform:translateX(-3px)}
   .otp-wrap{margin:4px 0 14px}
-  .otp-box{width:62px!important;height:62px!important;margin:0 12px 0 0!important;border-radius:14px!important;border:1.5px solid #dfe5f5!important;font-size:clamp(20px, 18.592px + 0.3756vw, 24px)!important;font-weight:800;color:var(--ux-navy-900);transition:border-color .15s,box-shadow .15s,transform .15s}
+  .otp-box{width:54px!important;height:58px!important;margin:0 8px 0 0!important;border-radius:14px!important;border:1.5px solid #dfe5f5!important;font-size:clamp(20px, 18.592px + 0.3756vw, 24px)!important;font-weight:800;color:var(--ux-navy-900);transition:border-color .15s,box-shadow .15s,transform .15s}
   .otp-box:focus{outline:0;border-color:var(--ux-blue-600)!important;box-shadow:0 0 0 4px #3d63f026;transform:translateY(-2px)}
   .otp-wrap.invalid .otp-box{border-color:#d23b5a!important;animation:otp-shake .35s ease}
   .resend-row{display:flex;align-items:center;justify-content:space-between;margin:0 0 20px;font-size:clamp(12px, 11.648px + 0.0939vw, 13px);color:#7e8b99}
@@ -810,7 +810,7 @@ app-sign-in,app-student-signup,app-teacher-signup,app-forgot-password,app-otp-ve
   .success-badge mat-icon{font-size:38px;width:38px;height:38px}
   .recovery-success p{font-size:clamp(13px, 12.648px + 0.0939vw, 14px);color:#7e8b99;line-height:1.7;margin:10px auto 24px;max-width:340px}
   @media(max-width:420px){
-    .otp-box{width:52px!important;height:52px!important;margin-right:8px!important}
+    .otp-box{width:min(46px, calc((100vw - 84px) / 6))!important;height:50px!important;margin-right:6px!important}
   }
   .strength{display:flex;align-items:center;gap:8px;margin:-4px 0 10px}
   .strength-bar{flex:1;height:5px;border-radius:5px;background:#eceff7;overflow:hidden}

@@ -39,6 +39,9 @@ export interface RegisterPayload { fullName: string; email: string; password: st
 export interface CreateAdminPayload { fullName: string; email: string; password: string; countryCode: string; phoneNumber: string; workType?: 'coaching' | 'school'; instituteName?: string; }
 // Mobile sign-in: the UI no longer shows a country code, so callers send the default (+91).
 /** An account that uses the mobile number being reset (several only when the number is shared, e.g. parent and student). */
+/** `sentTo`: the mobile number the SMS went to, masked (e.g. "+91 ******9743"). */
+export interface ForgotPasswordResult { accessToken: string; testMode?: boolean; sentTo?: string; }
+
 export interface ResetAccount { id: string; fullName: string | null; role: ApiRole | null; }
 
 export type LoginPayload = { password: string } & ({ email: string } | { countryCode: string; phoneNumber: string });
@@ -59,8 +62,8 @@ export class AuthApiService {
     return this.post('login', payload);
   }
 
-  /** Sends the OTP by SMS and returns a short-lived reset token that verify-otp needs. `testMode`: no SMS, the code is 1234. */
-  forgotPassword(phoneNumber: string): Observable<{ accessToken: string; testMode?: boolean }> {
+  /** Sends the OTP by SMS and returns a short-lived reset token that verify-otp needs, plus the masked number. `testMode`: no SMS, the code is 123456. */
+  forgotPassword(phoneNumber: string): Observable<ForgotPasswordResult> {
     return this.post('forgot-password', { phoneNumber });
   }
 

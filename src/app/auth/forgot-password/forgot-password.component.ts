@@ -31,10 +31,10 @@ export class ForgotPasswordComponent {
     const phoneNumber = normalizeMobile(this.form.controls.phoneNumber.value);
     this.loading = true;
     this.api.forgotPassword(phoneNumber).subscribe({
-      next: ({ accessToken, testMode }) => {
+      next: ({ accessToken, testMode, sentTo }) => {
         this.loading = false;
-        this.resetState.set({ phone: phoneNumber, phoneNumber, resetToken: accessToken, testMode: !!testMode });
-        this.toast.success(`OTP sent to ${phoneNumber}.`);
+        this.resetState.set({ phone: phoneNumber, phoneNumber, resetToken: accessToken, testMode: !!testMode, sentTo });
+        this.toast.success(`OTP sent to ${sentTo || phoneNumber}.`);
         this.router.navigateByUrl('/otp-verification');
       },
       error: (error: Error) => {
